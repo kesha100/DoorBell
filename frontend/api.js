@@ -5,6 +5,8 @@
  * MOCK = false -> real calls to API_BASE (the FastAPI backend).
  * Override without editing: add ?mock=0 and/or ?api=http://192.168.1.20:8000 to the URL
  * (remembered in localStorage; ?mock=1 switches back).
+ * chat/plan/swap/basket accept an optional last argument { signal } to stop a request (Stop button);
+ * the backend notices the closed connection and stops the Claude call.
  *
  * ── API CONTRACT (backend must match this; all bodies are JSON) ─────────────────────────
  *
@@ -82,12 +84,21 @@
   const saved = localStorage.getItem("db_api");
   const API_BASE = saved && localApi(saved) ? saved.replace(/\/+$/, "") : "http://localhost:8000";
 
-  async function call(method, path, body) {
-    if (MOCK) return window.Mock.handle(method, path, body);
+  // Stop: rejects with an AbortError as soon as `signal` fires (the demo mock can't be aborted itself)
+  const abortable = (p, signal) => !signal ? p : new Promise((resolve, reject) => {
+    const stop = () => reject(new DOMException("Stopped", "AbortError"));
+    if (signal.aborted) return stop();
+    signal.addEventListener("abort", stop, { once: true });
+    p.then(resolve, reject);
+  });
+
+  async function call(method, path, body, signal) {
+    if (MOCK) return abortable(window.Mock.handle(method, path, body), signal);
     const res = await fetch(API_BASE + path, {
       method,
       headers: body ? { "Content-Type": "application/json" } : {},
       body: body ? JSON.stringify(body) : undefined,
+      signal,   // aborting closes the connection, and the backend then stops the Claude call
     });
     if (!res.ok) throw new Error(`${method} ${path} -> HTTP ${res.status}`);
     return res.json();
@@ -96,10 +107,11 @@
   window.API = {
     MOCK,
     API_BASE,
-    chat: (messages, profile) => call("POST", "/chat", profile ? { messages, profile } : { messages }),
-    plan: (profile) => call("POST", "/plan", { profile }),
-    swap: (profile, plan, day) => call("POST", "/plan/swap", { profile, plan, day }),
-    basket: (profile, plan) => call("POST", "/basket", { profile, plan }),
+    // the Claude-backed calls take an optional last argument { signal } (an AbortController's) for a Stop button
+    chat: (messages, profile, opts) => call("POST", "/chat", profile ? { messages, profile } : { messages }, opts?.signal),
+    plan: (profile, opts) => call("POST", "/plan", { profile }, opts?.signal),
+    swap: (profile, plan, day, opts) => call("POST", "/plan/swap", { profile, plan, day }, opts?.signal),
+    basket: (profile, plan, opts) => call("POST", "/basket", { profile, plan }, opts?.signal),
     approve: (basket, plan, address) => call("POST", "/approve", { basket, plan, address }),
     getProfile: () => call("GET", "/profile"),
     saveProfile: (user) => call("PUT", "/profile", { user }),

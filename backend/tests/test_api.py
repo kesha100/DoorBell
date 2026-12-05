@@ -130,13 +130,118 @@ def test_missing_credentials_become_502_not_500(client, monkeypatch):
 
     def no_auth(**kw):
         raise TypeError('"Could not resolve authentication method. Expected one of api_key, auth_token..."')
-    stub = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(parse=no_auth)))
+    stub = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(stream=no_auth)))
     monkeypatch.setattr(llm, "client", lambda: stub)
+    monkeypatch.setattr(llm, "aclient", lambda: stub)     # inside a request the call runs on the event loop
     monkeypatch.setattr(llm, "parse", REAL_PARSE)
     r = client.post("/chat", json={"messages": [{"role": "user", "content": "hi"}]},
                     headers={"Origin": "http://localhost:5500"})
     assert r.status_code == 502 and "ANTHROPIC_API_KEY" in r.json()["detail"]
     assert r.headers["access-control-allow-origin"] == "http://localhost:5500"
+
+
+def test_stop_closes_the_claude_stream(monkeypatch):
+    """Without a server loop (scripts), parse() checks Stop between streamed events, closes the stream, raises."""
+    import pytest
+    from types import SimpleNamespace
+    from backend.tests.conftest import REAL_PARSE
+    stopper, seen = llm.Stopper(), {"events": 0, "closed": False, "final": False}
+
+    class FakeStream:
+        def __enter__(self): return self
+        def __exit__(self, *exc): seen["closed"] = True
+        def __iter__(self):
+            for _ in range(1000):          # a long answer; the user presses Stop after 3 events
+                seen["events"] += 1
+                if seen["events"] == 3:
+                    stopper.stop()
+                yield {"type": "content_block_delta"}
+        def get_final_message(self): seen["final"] = True
+
+    stub = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(stream=lambda **kw: FakeStream())))
+    monkeypatch.setattr(llm, "client", lambda: stub)
+    token = llm.CANCEL.set(stopper)
+    try:
+        with pytest.raises(llm.Cancelled):
+            REAL_PARSE(system="s", messages=[{"role": "user", "content": "hi"}], output=chat.LlmTurn, effort="low")
+        with pytest.raises(llm.Cancelled):          # already stopped: no new call at all (planner repair round)
+            REAL_PARSE(system="s", messages=[], output=chat.LlmTurn, effort="low")
+    finally:
+        llm.CANCEL.reset(token)
+    assert seen == {"events": 3, "closed": True, "final": False}
+
+
+def test_disconnect_stops_the_worker_and_returns_499():
+    """When the browser goes away (Stop), _cancellable sets the event the worker is waiting on and returns 499."""
+    import asyncio
+    import threading
+    from backend.app import main
+    stopped = threading.Event()
+
+    def slow_llm_work():
+        ev = llm.CANCEL.get().event
+        if ev.wait(5):                     # stands in for a streaming Claude call checking the event
+            stopped.set()
+            raise llm.Cancelled()
+        return "finished"
+
+    class GoneRequest:                       # the browser disconnects after ~0.1 s
+        url = type("U", (), {"path": "/plan"})()
+        def __init__(self): self.t0 = time.monotonic()
+        async def is_disconnected(self): return time.monotonic() - self.t0 > 0.1
+
+    t0 = time.monotonic()
+    r = asyncio.run(main._cancellable(GoneRequest(), slow_llm_work, poll=0.02))
+    assert r.status_code == 499 and time.monotonic() - t0 < 1
+    assert stopped.wait(1)                 # the worker saw the event and stopped
+    assert llm.CANCEL.get() is None        # nothing leaks into later requests
+
+
+def test_stop_cuts_off_a_silent_claude_call(monkeypatch):
+    """The real case: Claude sends nothing for seconds (reading the prompt, thinking). Stop must still end the
+    call at once: inside a request the call runs on the event loop and is cancelled mid-read."""
+    import asyncio
+    from types import SimpleNamespace
+    from backend.app import main
+    from backend.tests.conftest import REAL_PARSE
+    seen = {}
+
+    class SilentStream:                    # connected, but no event arrives for a long time
+        async def __aenter__(self): seen["open"] = time.monotonic(); return self
+        async def __aexit__(self, *exc): seen["closed"] = time.monotonic()
+        async def get_final_message(self): await asyncio.sleep(30)
+
+    stub = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(stream=lambda **kw: SilentStream())))
+    monkeypatch.setattr(llm, "aclient", lambda: stub)
+
+    def plan_like_work():                  # sync code calling parse() twice, like the planner's repair round
+        try:
+            REAL_PARSE(system="s", messages=[{"role": "user", "content": "plan"}], output=chat.LlmTurn, effort="low")
+        except llm.Cancelled:
+            seen["cancelled"] = time.monotonic()
+            REAL_PARSE(system="s", messages=[], output=chat.LlmTurn, effort="low")   # must not start a new call
+
+    class GoneRequest:
+        url = type("U", (), {"path": "/plan"})()
+        def __init__(self): self.t0 = time.monotonic()
+        async def is_disconnected(self): return time.monotonic() - self.t0 > 0.2
+
+    async def run():
+        r = await main._cancellable(GoneRequest(), plan_like_work, poll=0.02)
+        await asyncio.sleep(0.3)           # let the worker finish
+        return r
+    t0 = time.monotonic()
+    r = asyncio.run(run())
+    assert r.status_code == 499
+    assert seen["closed"] - t0 < 0.5 and seen["cancelled"] - t0 < 0.5    # cut off at once, not after 30 s
+    assert seen["open"] < seen["closed"]
+
+
+def test_no_basehttp_middleware():
+    """@app.middleware("http") (BaseHTTPMiddleware) hides client disconnects, which would silently break Stop."""
+    from starlette.middleware.base import BaseHTTPMiddleware
+    from backend.app import main
+    assert not [m for m in main.app.user_middleware if m.cls is BaseHTTPMiddleware]
 
 
 def test_cors_rejects_other_sites(client):

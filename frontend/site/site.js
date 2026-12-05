@@ -101,41 +101,97 @@ const me = (t) => `<div class="msg me"><div class="b">${esc(t)}</div></div>`;
 function convView() {
   view.className = "conv";
   view.innerHTML = `<section class="main"><div class="chat" id="chat"></div>
-      <form class="composer" id="comp"><input id="ci" placeholder="Type an answer or ask for a change…" autocomplete="off"><span class="mono" style="font-size:12px;color:#aaa79d">↵ send</span><div class="mic">🎙</div><button class="send">↑</button></form></section>
+      <form class="composer" id="comp"><input id="ci" placeholder="Type an answer or ask for a change…" autocomplete="off"><span class="mono" style="font-size:12px;color:#aaa79d">↵ send</span><div class="mic">🎙</div><button type="button" class="send" aria-label="Send">↑</button></form></section>
     <aside class="panel" id="panel"></aside>`;
-  $("#comp").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#ci").value.trim(); if (!v) return; $("#ci").value = ""; onFree(v); });
+  // Enter while DoorBell is thinking does nothing (one request at a time); the button is Stop then
+  $("#comp").addEventListener("submit", (e) => { e.preventDefault(); if (inflight) return; const v = $("#ci").value.trim(); if (!v) return; $("#ci").value = ""; onFree(v); });
+  $("#comp .send").addEventListener("click", () => (inflight ? stopRequest() : $("#comp").requestSubmit()));
+  $("#ci").addEventListener("keydown", (e) => { if (e.key === "Escape" && inflight) { e.preventDefault(); stopRequest(); } });
   panel();
 }
-const add = (html) => { const c = $("#chat"); c.insertAdjacentHTML("beforeend", html); const el = c.lastElementChild; requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "end" })); return el; };
-async function typing(ms = 700) { const t = add(`<div class="msg ai typing"><img src="${LOGO}" alt=""><div class="b"><i></i><i></i><i></i></div></div>`); await sleep(ms); t.remove(); }
-// typing dots that stay until the request settles (a plan can take ~10-50 s), at least `min` ms so quick answers feel natural
-async function thinking(p, min = 700) {
-  const t = add(`<div class="msg ai typing"><img src="${LOGO}" alt=""><div class="b"><i></i><i></i><i></i></div></div>`);
-  try { return (await Promise.all([p, sleep(min)]))[0]; } finally { t.remove(); }
+// once the user has left the conversation (My Bags, new order…) late answers have nowhere to go: drop them
+const add = (html) => { const c = $("#chat"); if (!c) return document.createElement("div"); c.insertAdjacentHTML("beforeend", html); const el = c.lastElementChild; requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "end" })); return el; };
+const DOTS = `<div class="msg ai typing"><img src="${LOGO}" alt=""><div class="b"><i></i><i></i><i></i></div></div>`;
+async function typing(ms = 700) { const t = add(DOTS); await sleep(ms); t.remove(); }
+
+/* one Claude request at a time, which the user can stop (■ button or Esc); the backend then stops Claude too */
+const STOPPED = Symbol("stopped");
+let inflight = null;                                  // AbortController of the running request
+function setBusy(on) {
+  const b = $("#comp .send"); if (!b) return;
+  b.classList.toggle("stop", on); b.textContent = on ? "■" : "↑";
+  b.setAttribute("aria-label", on ? "Stop" : "Send"); b.title = on ? "Stop (Esc)" : "";
 }
+const stopRequest = () => inflight?.abort();
+// No overlapping requests: a second one would interleave with the first. Returns false (and says so) while busy.
+const idle = () => !inflight || (toast("Still working on it. Press ■ to stop it first."), false);
+// Runs start(signal) with typing dots (at least `min` ms, so quick answers feel natural; a plan takes 10-50 s).
+// Resolves to the result, or STOPPED if the user stopped it; real errors still throw.
+async function busy(start, { min = 700, dots = true } = {}) {
+  const ctl = new AbortController(); inflight = ctl; setBusy(true);
+  const t = dots ? add(DOTS) : null;
+  // Stop ends the wait at once, also when the answer already came and only the minimum dots time is left
+  const stopped = new Promise((res) => ctl.signal.addEventListener("abort", () => res(STOPPED), { once: true }));
+  const work = Promise.all([start(ctl.signal), sleep(min)]).then(([r]) => r);
+  work.catch(() => {});                               // after a Stop nobody waits for it
+  try {
+    const r = await Promise.race([work, stopped]);
+    return ctl.signal.aborted ? STOPPED : r;
+  } catch (e) {
+    if (ctl.signal.aborted) return STOPPED;
+    throw e;
+  } finally {
+    t?.remove();
+    if (inflight === ctl) { inflight = null; setBusy(false); }
+  }
+}
+const markStopped = (bubble) => bubble.classList.add("stopped");
+
+// onPick returning false means "that didn't happen" (stopped or failed): the chips can be tapped again
 function chips(arr, onPick, go = 1) {
   const el = add(`<div class="sug">${arr.map((s, i) => `<button class="chip ${i < go ? "go" : ""}">${esc(s)}</button>`).join("")}</div>`);
-  el.querySelectorAll(".chip").forEach((b, i) => b.addEventListener("click", () => { el.querySelectorAll(".chip").forEach((x) => x.classList.add("used")); onPick(arr[i]); }));
+  const all = () => el.querySelectorAll(".chip");
+  all().forEach((b, i) => b.addEventListener("click", async () => {
+    if (!idle()) return;
+    all().forEach((x) => x.classList.add("used"));
+    if (await onPick(arr[i]) === false) all().forEach((x) => x.classList.remove("used"));
+  }));
   return el;
 }
 async function onFree(v) {
+  if (!idle()) return;
   if (S.step <= 1) return send(v);
   add(me(v));
   if (S.step === 2) { const m = v.match(/(mon|tue|wed|thu|fri|sat|sun)/i); if (/swap|change|instead|no /i.test(v) && m) return swapDay(m[1][0].toUpperCase() + m[1].slice(1, 3).toLowerCase()); return send(v); }
   await typing(500); add(ai("Use the + and − next to each product, or tap a suggestion below. I'll keep the total in check."));
 }
-async function send(text, label) {
-  add(me(label || text));
+async function send(text, label, { chip = false } = {}) {
+  if (!idle()) return false;
+  const bubble = add(me(label || text));
   S.msgs.push({ role: "user", content: text });
   let r;
-  try { r = await thinking(API.chat(S.msgs, S.profile || undefined)); } catch (e) { return add(ai("I couldn't reach the server. Try again in a moment.")); }
+  try { r = await busy((signal) => API.chat(S.msgs, S.profile || undefined, { signal })); }
+  catch (e) { return add(ai("I couldn't reach the server. Try again in a moment.")); }
+  if (r === STOPPED) {
+    // forget the message (Claude never answered it) and hand it back for editing; a tapped chip can be tapped again
+    S.msgs.pop(); markStopped(bubble);
+    const ci = $("#ci"); if (ci && !chip) { ci.value = text; ci.focus(); }
+    return false;
+  }
   S.msgs.push({ role: "assistant", content: r.reply });
   S.profile = r.profile || S.profile;
-  if (!r.done) { add(ai(esc(r.reply))); if (r.quick_replies?.length) chips(r.quick_replies, (c) => send(c), 0); return; }
+  if (!r.done) { add(ai(esc(r.reply))); if (r.quick_replies?.length) chips(r.quick_replies, (c) => send(c, undefined, { chip: true }), 0); return; }
   const p = S.profile || {};
   add(ai(`${esc(r.reply)} <b>${p.people || 2} people</b>, <b>${ft(p.budget_ft || 25000)}</b>${p.allergies?.length ? `, no ${esc(p.allergies.join(", "))}` : ""}${p.cook_minutes ? `, up to ${p.cook_minutes} min` : ""}. Planning your meals…`));
-  try { S.plan = await thinking(API.plan(S.profile), 900); } catch (e) { return add(ai("Planning failed. Try again.")); }
-  showMeals();
+  return planWeek();
+}
+async function planWeek() {
+  if (!idle()) return false;
+  let plan;
+  try { plan = await busy((signal) => API.plan(S.profile, { signal }), { min: 900 }); }
+  catch (e) { add(ai("Planning failed. Try again.")); chips(["Plan my week →"], planWeek); return; }
+  if (plan === STOPPED) { add(ai("Stopped. Tap <b>Plan my week</b> when you're ready, or tell me what to change.")); chips(["Plan my week →"], planWeek); return; }
+  S.plan = plan; showMeals();
 }
 function mealsHTML() {
   return S.plan.days.map((d, i) => { const c = COLORS[i % 7], off = S.off?.has(d.day);
@@ -161,27 +217,40 @@ function bindMeals(g) {
   });
 }
 async function swapDay(day) {
+  if (!idle()) return;
   const m = document.querySelector(`#meals .meal[data-day="${day}"]`); m?.classList.add("swapping");
-  try { S.plan = await API.swap(S.profile, S.plan, day); }
+  let plan;
+  try { plan = await busy((signal) => API.swap(S.profile, S.plan, day, { signal }), { min: 0, dots: false }); }   // the card spins instead
   catch (e) { m?.classList.remove("swapping"); return toast("Couldn't swap that one, try again"); }   // don't say "Swapped"
-  const g = $("#meals"); g.innerHTML = mealsHTML(); bindMeals(g); panel(); toast(`Swapped ${day}`);
+  if (plan === STOPPED) { m?.classList.remove("swapping"); return toast("Swap stopped"); }
+  S.plan = plan;
+  const g = $("#meals"); if (!g) return;
+  g.innerHTML = mealsHTML(); bindMeals(g); panel(); toast(`Swapped ${day}`);
 }
 async function tweak(c) {
+  if (!idle()) return false;
   add(me(c));
   const next = { ...S.profile };              // only keep the change if the new plan arrives
   if (/cheaper/i.test(c)) next.budget_ft = Math.round((next.budget_ft || 25000) * .8);
   if (/vegetarian/i.test(c)) next.diet = "vegetarian";
-  try { S.plan = await thinking(API.plan(next)); } catch (e) { return add(ai("I couldn't update the plan. Try again in a moment.")); }
-  S.profile = next; showMeals();
+  let plan;
+  try { plan = await busy((signal) => API.plan(next, { signal })); }
+  catch (e) { add(ai("I couldn't update the plan. Try again in a moment.")); return false; }
+  if (plan === STOPPED) { add(ai("Stopped. I kept your current plan.")); return false; }
+  S.plan = plan; S.profile = next; showMeals();
 }
 async function showProducts() {
+  if (!idle()) return false;
   add(me("Looks good, show products →"));
   const days = S.plan.days.filter((d) => !S.off.has(d.day));
   // plan.shopping = the products the planner picked for the whole week; with it /basket just prices them (instant).
   // If meals were unticked those products no longer fit, so send only the days and the backend picks products for them.
   const plan = days.length === S.plan.days.length && S.plan.shopping?.length ? { ...S.plan, days } : { days };
-  try { S.basket = await thinking(API.basket(S.profile, plan), 900); } catch (e) { return add(ai("I couldn't build the basket. Try again.")); }
-  S.plan2 = plan; S.step = 3;
+  let b0;
+  try { b0 = await busy((signal) => API.basket(S.profile, plan, { signal }), { min: 900 }); }
+  catch (e) { add(ai("I couldn't build the basket. Try again.")); return false; }
+  if (b0 === STOPPED) { add(ai("Stopped. Your meals are still here; tap <b>Looks good</b> when you're ready.")); return false; }
+  S.basket = b0; S.plan2 = plan; S.step = 3;
   const b = S.basket;
   add(ai(`Here's exactly what goes into your Wolt cart: <b>${b.items.length} products, ${ft(b.total_ft)}</b>. Change any amount, the total updates live.`));
   (b.notices || []).forEach((n) => add(`<div class="notice">${esc(n)}</div>`));
@@ -311,8 +380,9 @@ const BANDS = [["var(--farm)", "var(--lgreen)"], ["var(--chilli)", "var(--light)
 const fmtD = (s) => new Date(s + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 async function bagsView() {
   view.className = "pg bagsp"; view.innerHTML = `<div class="mbh"><div><h1 style="font-size:54px;font-weight:700;letter-spacing:-.045em;line-height:1">My Bags</h1><p>Manage your shopping lists and track your purchases</p></div></div>`;
-  let h, sm;
+  let h, sm; const my = viewSeq;
   try { [h, sm] = await Promise.all([API.history(), API.summary()]); } catch (e) { h = null; }
+  if (my !== viewSeq) return;                      // the user went elsewhere meanwhile: don't paint over that page
   if (!h?.length) {                                // nothing to show yet (or the server is down): no crash on h[0]
     view.insertAdjacentHTML("beforeend", `<div class="card" style="max-width:460px;margin:40px auto;text-align:center;padding:28px">
       <div style="width:150px;margin:0 auto 10px">${bag(0, -0.9)}</div>
@@ -357,9 +427,10 @@ async function bagsView() {
 /* ───────────── Account ───────────── */
 async function accountView() {
   view.className = "pg";
-  let u;
+  let u; const my = viewSeq;
   try { u = user = await API.getProfile(); }
-  catch (e) { view.innerHTML = `<div class="card" style="max-width:460px;margin:60px auto;text-align:center;padding:28px"><h3 style="margin:0 0 6px">Couldn't load your account</h3><p style="color:var(--mut);margin:0 0 18px">Check that the DoorBell server is running.</p><button class="cta" id="aretry">Try again</button></div>`; $("#aretry").addEventListener("click", accountView); return; }
+  catch (e) { if (my !== viewSeq) return; view.innerHTML = `<div class="card" style="max-width:460px;margin:60px auto;text-align:center;padding:28px"><h3 style="margin:0 0 6px">Couldn't load your account</h3><p style="color:var(--mut);margin:0 0 18px">Check that the DoorBell server is running.</p><button class="cta" id="aretry">Try again</button></div>`; $("#aretry").addEventListener("click", accountView); return; }
+  if (my !== viewSeq) return;                      // the user went elsewhere meanwhile: don't paint over that page
   const p = u.prefs || {};
   const tags = (arr, cls) => (arr || []).map((t) => `<span class="tag ${cls}">${esc(t)}</span>`).join("");
   view.innerHTML = `<div class="accp">
@@ -384,7 +455,10 @@ async function accountView() {
 }
 
 /* ───────────── routing ───────────── */
+let viewSeq = 0;                                      // bumped on every page change; slow pages check it
 function route() {
+  viewSeq++;
+  stopRequest();                                      // leaving the conversation: don't let Claude keep working
   const r = (location.hash || "#chat").slice(1);
   document.querySelectorAll(".top [data-r]").forEach((a) => a.classList.toggle("on", a.dataset.r === r));
   window.scrollTo(0, 0);
