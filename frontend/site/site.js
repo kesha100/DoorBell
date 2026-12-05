@@ -256,7 +256,7 @@ async function bagsView() {
         <div class="stat"><div class="k">Spent ${mode === "monthly" ? "in the last 30 days" : "this week"}</div><div class="v">${ft(spent)}</div><div class="bar" style="margin-top:10px"><i style="width:${Math.min(100, spent / bud * 100)}%"></i></div><div class="prow2" style="margin-top:6px"><span>budget ${ft(bud)}</span><b style="${spent > bud ? "color:var(--chilli)" : ""}">${spent > bud ? "over by " + ft(spent - bud) : ft(bud - spent) + " left"}</b></div></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div class="stat" style="animation-delay:.08s"><div class="k">Orders</div><div class="v">${mode === "monthly" ? sm.last_30_days.orders : 1}</div></div><div class="stat" style="animation-delay:.12s"><div class="k">Per meal</div><div class="v">${String(sm.avg_per_meal_ft)}<span style="font-size:22px"> Ft</span></div></div></div>
         <div class="stat" style="animation-delay:.16s"><div class="k">Last 6 weeks</div><div class="mbar">${sm.weeks.map((w, i) => `<div><i style="height:${w.spent_ft / maxW * 110}px;background:${COLORS[(i + 2) % 7]};animation-delay:${i * .07}s"></i>${fmtD(w.week_start)}</div>`).join("")}</div></div>
-        <div class="stat" style="animation-delay:.2s"><div class="k">Saved vs budget, all time</div><div class="v" style="color:var(--lettuce)">${ft(sm.saved_total_ft)}</div></div></div>
+        <div class="stat" style="animation-delay:.2s"><div class="k">Money kept under budget</div><div class="v" style="color:var(--lettuce)">${ft(sm.saved_total_ft)}</div><div class="prow2" style="margin-top:4px"><span>across your last ${h.length} orders: what you didn't spend of each week's budget</span></div></div></div>
       <div class="flipw"><div class="flip"><div class="face front" style="background:${BANDS[sel % 6][0]};color:${BANDS[sel % 6][1]}"><h3>Weekly meal prep</h3><div class="s">${fmtD(e.week_start)}–${fmtD(e.week_end)}</div><div class="fbig">${ft(e.total_ft)}</div><div class="s">${e.items.length} products · ${e.meals.length} meals</div></div>
         <div class="face back" style="background:${BANDS[sel % 6][0]};color:#fff"><h3>Weekly meal prep</h3><div class="s">${fmtD(e.week_start)}–${fmtD(e.week_end)} · ${e.items.length} products · ${ft(e.total_ft)}</div>
           <span class="seg ftab"><b data-t="meals" class="on">Meals</b><b data-t="receipt">Receipt</b></span><div class="fbody" id="fbody"></div>
@@ -267,7 +267,7 @@ async function bagsView() {
       view.querySelectorAll(".ftab b").forEach((x) => x.classList.toggle("on", x.dataset.t === tab)); };
     fb("meals"); view.querySelectorAll(".ftab b").forEach((x) => x.addEventListener("click", () => fb(x.dataset.t)));
     view.querySelectorAll(".band").forEach((b) => b.addEventListener("click", () => { sel = +b.dataset.i; draw(); }));
-    view.querySelectorAll(".seg b").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.m; draw(); }));
+    view.querySelectorAll(".mbh .seg b").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.m; draw(); }));
     $("#cp").addEventListener("click", () => { navigator.clipboard?.writeText(e.items.map((x) => `${x.qty}× ${x.name} — ${ft(x.line_total_ft)}`).join("\n")).then(() => toast("List copied"), () => toast("Couldn't copy")); });
     $("#rep").addEventListener("click", async () => { location.hash = "#chat"; await sleep(50); S = { title: "Repeat order", msgs: [], profile: { budget_ft: e.budget_ft, people: 2 }, plan: e.plan, step: 2 }; convView(); add(me("Repeat this order")); showMeals(); });
   };
