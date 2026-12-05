@@ -14,6 +14,7 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .send:hover{transform:scale(1.08)}.send:active{transform:scale(.94)}
 .gc{animation:pop .6s cubic-bezier(.2,1.4,.4,1) both}.gc:nth-child(2){animation-delay:.08s}.gc:nth-child(3){animation-delay:.16s}.gc:nth-child(4){animation-delay:.24s}
 .gc:hover{transform:translateY(-8px) rotate(-1.5deg);box-shadow:0 26px 40px rgba(30,30,20,.2)}.gc:hover .gi svg{animation:wig .5s ease}
+.gc.off{opacity:.45;filter:grayscale(1);pointer-events:none;cursor:default;box-shadow:none}.gc.off .ga{display:none}
 .more2 u{cursor:pointer}
 @keyframes pop{from{opacity:0;transform:translateY(26px) scale(.92)}}
 @keyframes wig{30%{transform:rotate(-8deg) scale(1.08)}70%{transform:rotate(6deg)}}

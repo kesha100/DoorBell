@@ -55,20 +55,38 @@ function startView() {
   q.focus();
   q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); go(q.value || q.placeholder); } if (e.key === "Escape") q.value = ""; });
   $("#ask").addEventListener("submit", (e) => { e.preventDefault(); go(q.value || q.placeholder); });
-  view.querySelectorAll(".gc").forEach((c) => c.addEventListener("click", () => { const card = CARDS[+c.dataset.i]; card[6] === "__repeat" ? repeatLast() : go(card[6], card[0]); }));
+  view.querySelectorAll(".gc").forEach((c) => c.addEventListener("click", () => { if (c.classList.contains("off")) return; const card = CARDS[+c.dataset.i]; card[6] === "__repeat" ? repeatLast() : go(card[6], card[0]); }));
   view.querySelectorAll(".more2 u").forEach((u) => u.addEventListener("click", () => go(u.dataset.q, u.textContent)));
+  // Nothing to repeat yet -> grey out the card instead of letting it start some other order.
+  API.history().then((h) => {
+    const rc = view.querySelector(`.gc[data-i="${CARDS.findIndex((c) => c[6] === "__repeat")}"]`);
+    if (!rc || h.some(repeatable)) return;        // card gone (user navigated away) or there is a past order
+    rc.classList.add("off"); rc.setAttribute("aria-disabled", "true");
+    rc.querySelector("span").textContent = "no past orders yet"; rc.querySelector("em").textContent = "";
+  }).catch(() => {});                              // can't tell: leave it enabled, repeatLast() explains
 }
+const repeatable = (e) => !!e?.plan?.days?.length;
 async function go(text, label) {
   view.classList.add("leave"); await sleep(380);
   S = { title: label || "New order", msgs: [], profile: null, plan: null, basket: null, step: 1 };
   convView(); send(text, label);
 }
 async function repeatLast() {
-  const h = await API.history();
-  if (!h.length) return go("Weekly meal prep for 2, 25000 Ft", "Repeat last week");
+  let h = null;
+  try { h = await API.history(); } catch (e) { /* handled below */ }
+  const last = h?.find(repeatable);
   view.classList.add("leave"); await sleep(380);
-  const last = h[0];
-  S = { title: "Repeat last week", msgs: [], profile: { budget_ft: last.budget_ft, people: 2 }, plan: last.plan, basket: null, step: 3 };
+  if (!last) {                                     // never invent an order: say why there's nothing to repeat
+    S = { title: "Repeat last week", msgs: [], profile: null, plan: null, basket: null, step: 1 };
+    convView();
+    add(me("Repeat last week"));
+    await typing(500);
+    add(ai(h ? "You don't have any past orders yet, so there's nothing to repeat. What do you need this week?"
+             : "I couldn't load your past orders. Try again in a moment, or tell me what you need this week."));
+    chips(EXAMPLES.slice(0, 3), (c) => send(c), 0);
+    return;
+  }
+  S = { title: "Repeat last week", msgs: [], profile: { budget_ft: last.budget_ft, people: last.plan.days[0].servings || 2 }, plan: last.plan, basket: null, step: 2 };   // meals step: step 3 needs a basket
   convView();
   add(me("Repeat last week"));
   await typing(600);
@@ -269,7 +287,7 @@ async function bagsView() {
     view.querySelectorAll(".band").forEach((b) => b.addEventListener("click", () => { sel = +b.dataset.i; draw(); }));
     view.querySelectorAll(".mbh .seg b").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.m; draw(); }));
     $("#cp").addEventListener("click", () => { navigator.clipboard?.writeText(e.items.map((x) => `${x.qty}× ${x.name} — ${ft(x.line_total_ft)}`).join("\n")).then(() => toast("List copied"), () => toast("Couldn't copy")); });
-    $("#rep").addEventListener("click", async () => { location.hash = "#chat"; await sleep(50); S = { title: "Repeat order", msgs: [], profile: { budget_ft: e.budget_ft, people: 2 }, plan: e.plan, step: 2 }; convView(); add(me("Repeat this order")); showMeals(); });
+    $("#rep").addEventListener("click", async () => { if (!repeatable(e)) return toast("This order has no saved meal plan to repeat"); location.hash = "#chat"; await sleep(50); S = { title: "Repeat order", msgs: [], profile: { budget_ft: e.budget_ft, people: 2 }, plan: e.plan, step: 2 }; convView(); add(me("Repeat this order")); showMeals(); });
   };
   draw();
 }
