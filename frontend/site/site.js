@@ -1,0 +1,312 @@
+/* DoorBell website: chat → meals → products → receipt → pay in Wolt, plus My Bags and Account.
+   Talks only to window.API (api.js), so it runs on mock.js now and on the real backend with ?mock=0. */
+{
+const $ = (s, r = document) => r.querySelector(s);
+const view = $("#view");
+const LOGO = "../assets/logo.jpg";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const ft = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " Ft";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const COLORS = ["var(--light)", "var(--lemon)", "var(--lgreen)", "var(--pumpkin)", "var(--lettuce)", "var(--chilli)", "var(--farm)"];
+const DARK = new Set(["var(--lettuce)", "var(--chilli)", "var(--farm)"]);
+const plateFor = (name, i) => {
+  const n = name.toLowerCase();
+  const map = [[/paprik|csirke|chicken.*rice/, "paprikash"], [/bolog|spaghetti|spagetti/, "bolognese"], [/roast|potato|sült/, "roast"], [/fusilli|pasta|tészta|penne/, "fusilli"],
+    [/salmon|fish|lazac|tuna/, "salmon"], [/omelet|egg|tojás|pancake/, "omelette"], [/stew|pörkölt|gulyás|goulash|soup|leves|chili/, "porkolt"]];
+  const hit = map.find(([r]) => r.test(n));
+  return hit ? hit[1] : Object.keys(PLATE)[i % 7];
+};
+const toast = (t) => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2200); };
+function confetti() {
+  const c = document.createElement("div"); c.className = "confetti";
+  const cols = ["#1E5C48", "#2E9F4D", "#A9CC45", "#F3C21E", "#F0913C", "#BE1E42"];
+  c.innerHTML = Array.from({ length: 90 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 6]};animation-delay:${Math.random() * .6}s;transform:rotate(${Math.random() * 180}deg)"></i>`).join("");
+  document.body.append(c); setTimeout(() => c.remove(), 3400);
+}
+
+let user = null;
+API.getProfile().then((u) => { user = u; $("#av").textContent = (u.name || "A")[0]; const a = (u.addresses || []).find((x) => x.default) || (u.addresses || [])[0]; if (a) $("#addr").textContent = "📍 " + a.label; }).catch(() => {});
+
+/* ───────────── chat start ───────────── */
+const CARDS = [
+  ["Big family of 4", "7 dinners + school lunches", "≈ 38 000 Ft / week", "var(--lettuce)", "#fff", "family", "Weekly meal prep for a family of 4, lunch and dinner, about 38000 Ft"],
+  ["Repeat last week", "same products, fresh prices", "one tap", "var(--lemon)", "var(--ink)", "repeat", "__repeat"],
+  ["New Year's Eve", "party for 10: snacks, mains, drinks", "≈ 32 000 Ft", "var(--farm)", "var(--lemon)", "newyear", "New Year's Eve party for 10 people, dinner, about 32000 Ft"],
+  ["Birthday party", "cake, finger food for 8", "≈ 24 000 Ft", "var(--chilli)", "#fff", "cake", "Birthday party for 8 people, dinner, about 24000 Ft"],
+];
+const EXAMPLES = ["Dinners for 2 this week, about 25 000 Ft, no nuts", "Cheap week for 1 under 15 000 Ft", "High-protein dinners for 2, 30 min max", "Party snacks for 8 on Saturday"];
+function startView() {
+  view.className = "start";
+  const h = "What are we ordering?".split(" ");
+  view.innerHTML = `<div class="bg">
+      <div class="bagw" style="left:4%;top:96px;transform:scale(.95)">${bag(0, -0.2)}</div>
+      <div class="bagw" style="right:5%;top:80px;transform:scale(.8)">${bag(1, -2.6)}</div>
+      <div class="bagw" style="left:3%;top:590px;transform:scale(1.05)">${bag(2, -5.6)}</div>
+      <div class="bagw" style="right:4%;top:580px;transform:scale(1.15)">${bag(3, -1.2)}</div><div class="fade"></div></div>
+    <div class="hero"><h1>${h.map((w, i) => `<span style="animation-delay:${i * .07}s">${w}</span>`).join(" ")}</h1>
+      <p>Tell me who's eating and your budget. I'll plan it, pick real Wolt products and fill your cart.</p>
+      <form class="ask" id="ask"><textarea id="q" rows="1" placeholder="${esc(EXAMPLES[0])}"></textarea>
+        <div class="row"><span class="mono">esc clear · ↵ ask</span><div class="mic" title="voice (soon)">🎙</div><button class="send" aria-label="Ask">↑</button></div></form>
+      <div class="gal">${CARDS.map(([t, s, pr, bg, fg, ic], i) => `<div class="gc" data-i="${i}" style="background:${bg};color:${fg}"><div class="gi">${ICON[ic]}</div><b>${t}</b><span>${s}</span><em>${pr}</em><i class="ga">→</i></div>`).join("")}</div>
+      <div class="more2">or try: <u data-q="Cheap week for 1 under 15000 Ft, dinner">cheap week under 15 000 Ft</u> · <u data-q="High-protein dinners for 2, chicken and fish, 25000 Ft">high-protein week</u> · <u data-q="Restock the basics for 2: milk, eggs, bread, rice, 10000 Ft">restock the basics</u></div></div>
+    <div class="foot">Real Wolt Market prices · you check every product · you pay in Wolt, DoorBell never touches your money</div>`;
+  const q = $("#q");
+  let k = 0; const rot = setInterval(() => { if (!document.body.contains(q)) return clearInterval(rot); q.placeholder = EXAMPLES[++k % EXAMPLES.length]; }, 3200);
+  q.focus();
+  q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); go(q.value || q.placeholder); } if (e.key === "Escape") q.value = ""; });
+  $("#ask").addEventListener("submit", (e) => { e.preventDefault(); go(q.value || q.placeholder); });
+  view.querySelectorAll(".gc").forEach((c) => c.addEventListener("click", () => { const card = CARDS[+c.dataset.i]; card[6] === "__repeat" ? repeatLast() : go(card[6], card[0]); }));
+  view.querySelectorAll(".more2 u").forEach((u) => u.addEventListener("click", () => go(u.dataset.q, u.textContent)));
+}
+async function go(text, label) {
+  view.classList.add("leave"); await sleep(380);
+  S = { title: label || "New order", msgs: [], profile: null, plan: null, basket: null, step: 1 };
+  convView(); send(text, label);
+}
+async function repeatLast() {
+  const h = await API.history();
+  if (!h.length) return go("Weekly meal prep for 2, 25000 Ft", "Repeat last week");
+  view.classList.add("leave"); await sleep(380);
+  const last = h[0];
+  S = { title: "Repeat last week", msgs: [], profile: { budget_ft: last.budget_ft, people: 2 }, plan: last.plan, basket: null, step: 3 };
+  convView();
+  add(me("Repeat last week"));
+  await typing(600);
+  add(ai(`Here's last week again with today's prices: <b>${last.meals.length} meals</b>.`));
+  showMeals();
+}
+
+/* ───────────── conversation ───────────── */
+let S = null;
+const ai = (t) => `<div class="msg ai"><img src="${LOGO}" alt=""><div class="b">${t}</div></div>`;
+const me = (t) => `<div class="msg me"><div class="b">${esc(t)}</div></div>`;
+function convView() {
+  view.className = "conv";
+  view.innerHTML = `<section class="main"><div class="chat" id="chat"></div>
+      <form class="composer" id="comp"><input id="ci" placeholder="Type an answer or ask for a change…" autocomplete="off"><span class="mono" style="font-size:12px;color:#aaa79d">↵ send</span><div class="mic">🎙</div><button class="send">↑</button></form></section>
+    <aside class="panel" id="panel"></aside>`;
+  $("#comp").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#ci").value.trim(); if (!v) return; $("#ci").value = ""; onFree(v); });
+  panel();
+}
+const add = (html) => { const c = $("#chat"); c.insertAdjacentHTML("beforeend", html); const el = c.lastElementChild; requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "end" })); return el; };
+async function typing(ms = 700) { const t = add(`<div class="msg ai typing"><img src="${LOGO}" alt=""><div class="b"><i></i><i></i><i></i></div></div>`); await sleep(ms); t.remove(); }
+function chips(arr, onPick, go = 1) {
+  const el = add(`<div class="sug">${arr.map((s, i) => `<button class="chip ${i < go ? "go" : ""}">${esc(s)}</button>`).join("")}</div>`);
+  el.querySelectorAll(".chip").forEach((b, i) => b.addEventListener("click", () => { el.querySelectorAll(".chip").forEach((x) => x.classList.add("used")); onPick(arr[i]); }));
+  return el;
+}
+async function onFree(v) {
+  if (S.step <= 1) return send(v);
+  add(me(v));
+  if (S.step === 2) { const m = v.match(/(mon|tue|wed|thu|fri|sat|sun)/i); if (/swap|change|instead|no /i.test(v) && m) return swapDay(m[1][0].toUpperCase() + m[1].slice(1, 3).toLowerCase()); return send(v); }
+  await typing(500); add(ai("Use the + and − next to each product, or tap a suggestion below. I'll keep the total in check."));
+}
+async function send(text, label) {
+  add(me(label || text));
+  S.msgs.push({ role: "user", content: text });
+  await typing();
+  let r;
+  try { r = await API.chat(S.msgs, S.profile || undefined); } catch (e) { return add(ai("I couldn't reach the server. Try again in a moment.")); }
+  S.msgs.push({ role: "assistant", content: r.reply });
+  S.profile = r.profile || S.profile;
+  if (!r.done) { add(ai(esc(r.reply))); if (r.quick_replies?.length) chips(r.quick_replies, (c) => send(c), 0); return; }
+  const p = S.profile || {};
+  add(ai(`${esc(r.reply)} <b>${p.people || 2} people</b>, <b>${ft(p.budget_ft || 25000)}</b>${p.allergies?.length ? `, no ${esc(p.allergies.join(", "))}` : ""}${p.cook_minutes ? `, up to ${p.cook_minutes} min` : ""}. Planning your meals…`));
+  await typing(900);
+  try { S.plan = await API.plan(S.profile); } catch (e) { return add(ai("Planning failed. Try again.")); }
+  showMeals();
+}
+function mealsHTML() {
+  return S.plan.days.map((d, i) => { const c = COLORS[i % 7], off = S.off?.has(d.day);
+    return `<div class="meal ${DARK.has(c) ? "dark" : ""} ${off ? "off" : ""} ${i >= 4 && !S.allMeals ? "more-h" : ""}" data-day="${esc(d.day)}" style="background:${c};animation-delay:${i * .06}s"><button class="sw">↻ swap</button><button class="tk">✓</button>
+      <div class="pl">${plate(plateFor(d.meal, i))}</div><div class="d">${esc(d.day).toUpperCase()}</div><div class="n">${esc(d.meal)}</div>
+      <div class="m">${d.servings} servings · ${ft(d.price_per_portion_ft)}/portion · ${d.cook_minutes} min</div></div>`; }).join("");
+}
+function showMeals() {
+  S.step = 2; S.off = S.off || new Set();
+  const est = S.plan.days.reduce((s, d) => s + d.price_per_portion_ft * d.servings, 0);
+  add(ai(`Here are <b>${S.plan.days.length} meals</b> for about <b>${ft(est)}</b> in ingredients. Untick any you don't want, or swap one.`));
+  const g = add(`<div class="meals" id="meals">${mealsHTML()}</div>`);
+  bindMeals(g);
+  if (S.plan.days.length > 4 && !S.allMeals) { const lm = add(`<button class="loadmore">Load more meals (+${S.plan.days.length - 4})</button>`);
+    lm.addEventListener("click", () => { S.allMeals = true; g.querySelectorAll(".more-h").forEach((m, i) => { m.classList.remove("more-h"); m.style.animationDelay = i * .08 + "s"; }); lm.remove(); }); }
+  chips(["Looks good, show products →", "Make it cheaper", "More vegetarian"], (c) => c.startsWith("Looks") ? showProducts() : tweak(c));
+  panel();
+}
+function bindMeals(g) {
+  g.querySelectorAll(".meal").forEach((m) => {
+    m.querySelector(".tk").addEventListener("click", (e) => { e.stopPropagation(); const d = m.dataset.day; S.off.has(d) ? S.off.delete(d) : S.off.add(d); m.classList.toggle("off"); panel(); });
+    m.querySelector(".sw").addEventListener("click", (e) => { e.stopPropagation(); swapDay(m.dataset.day); });
+  });
+}
+async function swapDay(day) {
+  const m = document.querySelector(`#meals .meal[data-day="${day}"]`); m?.classList.add("swapping");
+  try { S.plan = await API.swap(S.profile, S.plan, day); } catch (e) { toast("Couldn't swap that one"); }
+  const g = $("#meals"); g.innerHTML = mealsHTML(); bindMeals(g); panel(); toast(`Swapped ${day}`);
+}
+async function tweak(c) {
+  add(me(c)); await typing();
+  if (/cheaper/i.test(c)) S.profile.budget_ft = Math.round((S.profile.budget_ft || 25000) * .8);
+  if (/vegetarian/i.test(c)) S.profile.diet = "vegetarian";
+  S.plan = await API.plan(S.profile); showMeals();
+}
+async function showProducts() {
+  add(me("Looks good, show products →")); await typing(900);
+  const plan = { days: S.plan.days.filter((d) => !S.off.has(d.day)) };
+  try { S.basket = await API.basket(S.profile, plan); } catch (e) { return add(ai("I couldn't build the basket. Try again.")); }
+  S.plan2 = plan; S.step = 3;
+  const b = S.basket;
+  add(ai(`Here's exactly what goes into your Wolt cart: <b>${b.items.length} products, ${ft(b.total_ft)}</b>. Change any amount, the total updates live.`));
+  (b.notices || []).forEach((n) => add(`<div class="notice">${esc(n)}</div>`));
+  const t = add(`<div class="pt"><div class="pr h"><span></span><span>PRODUCT</span><span>AMOUNT</span><span>QTY</span><span style="text-align:right">PRICE</span></div>${b.items.map((x, i) => rowHTML(x, i)).join("")}${b.items.length > 8 ? `<button class="loadmore" id="lmp" style="margin:10px auto">Show all ${b.items.length} products (+${b.items.length - 8})</button>` : ""}</div>`);
+  t.querySelector("#lmp")?.addEventListener("click", (e) => { e.stopPropagation(); S.allProd = true; t.querySelectorAll(".more-h").forEach((r) => r.classList.remove("more-h")); e.target.remove(); });
+  t.addEventListener("click", (e) => { const s = e.target.closest("[data-d]"); if (!s) return; const i = +s.closest(".pr").dataset.i, it = S.basket.items[i];
+    it.qty = Math.max(0, it.qty + +s.dataset.d); it.line_total_ft = it.qty * it.price_ft; s.closest(".pr").outerHTML = rowHTML(it, i); recalc(); });
+  chips(["See receipt →", "Remove leftovers", "Add drinks & snacks"], (c) => c.startsWith("See") ? showReceipt() : (add(me(c)), typing(500).then(() => add(ai("Noted. In the full version I'll redo the basket for that; for now adjust amounts with + and −.")))));
+  panel(true);
+}
+const rowHTML = (x, i) => `<div class="pr ${x.qty ? "" : "gone"} ${i >= 8 && !S.allProd ? "more-h" : ""}" data-i="${i}" style="animation-delay:${Math.min(i, 12) * .03}s">${x.image ? `<img src="${esc(x.image)}" alt="">` : "<span></span>"}<div><div class="nm">${esc(x.name.split(",")[0])}</div><div class="for">${x.ingredient ? "for " + esc(x.ingredient) : ""}</div></div>
+  <div class="am"><b>${x.qty} × ${esc(x.name.split(",").slice(1).join(",").trim() || "pack")}</b></div><div><span class="stp"><i data-d="-1">−</i><span>${x.qty}</span><i data-d="1">+</i></span></div>
+  <div class="lt">${ft(x.line_total_ft)}<span>${ft(x.price_ft)} each</span></div></div>`;
+function recalc() {
+  const b = S.basket; b.total_ft = b.items.reduce((s, x) => s + x.line_total_ft, 0); b.saved_ft = (b.budget_ft || 0) - b.total_ft;
+  b.checks = { ...b.checks, under_budget: b.total_ft <= b.budget_ft, min_order_ok: b.total_ft >= 4500 };
+  panel(true);
+}
+async function showReceipt() {
+  S.step = 4; panel(true);
+  add(me("See receipt →")); await typing(500);
+  const m = add(ai(`Your receipt is ready: <b>${S.basket.items.filter((x) => x.qty).length} products, ${ft(S.basket.total_ft)}</b>. <button class="chip go" style="margin-left:6px">Open receipt →</button>`));
+  m.querySelector("button").addEventListener("click", openReceipt);
+  openReceipt();
+}
+function openReceipt() {
+  document.querySelector(".rpage")?.remove();
+  const b = S.basket, items = b.items.filter((x) => x.qty), a = (user?.addresses || []).find((x) => x.default) || {}, now = new Date();
+  const w = document.createElement("div"); w.className = "rpage";
+  w.innerHTML = `<div class="rtop"><button class="ghost" id="edit">← Edit basket</button><div><h1>Your receipt</h1><p>Check it once more. Pay in Wolt and my bot fills your Wolt cart with exactly these products.</p></div></div>
+    <div class="rw"><div class="rc"><img src="${LOGO}" alt=""><div class="c"><b>DOORBELL</b><br>Wolt Market · Budapest<br>${now.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · ${now.toTimeString().slice(0, 5)} · ${S.profile?.people || 2} people<br>${esc(S.title)}</div><div class="hr"></div>
+      ${items.map((x, i) => `<div class="l" style="animation-delay:${.3 + i * .03}s"><span>${x.qty}× ${esc(x.name.split(",")[0].slice(0, 34).toLowerCase())}</span><span>${ft(x.line_total_ft)}</span></div>`).join("")}<div class="hr"></div>
+      <div class="l"><span>products (${items.length})</span><span>${ft(b.total_ft)}</span></div><div class="l"><span>delivery fee</span><span>shown in Wolt</span></div><div class="hr"></div>
+      <div class="l tot"><span>TOTAL</span><span>${ft(b.total_ft)}</span></div><div class="l"><span>budget</span><span>${ft(b.budget_ft)}</span></div><div class="l"><span>${b.saved_ft < 0 ? "over budget" : "saved"}</span><span>${ft(Math.abs(b.saved_ft))}</span></div>
+      <div class="hr"></div><div class="c">deliver to: ${esc(a.line || "your default address")}<br>${b.checks?.allergens_ok === false ? "✕" : "✓"} allergens checked · ${b.checks?.min_order_ok ? "✓" : "✕"} min order<br><br>thank you · köszönjük</div></div>
+    <div class="pb"><button class="pay" id="pay">Pay in Wolt · ${ft(b.total_ft)} →</button><button class="ghost" id="edit2">Edit basket</button><div id="prog"></div>
+      <div style="font-size:12.5px;color:var(--mut);text-align:center">🔒 You pay in Wolt. DoorBell never touches your money.</div></div></div>`;
+  document.body.append(w); document.body.style.overflow = "hidden";
+  const close = () => { w.classList.add("bye"); document.body.style.overflow = ""; setTimeout(() => w.remove(), 350); S.step = 3; panel(); document.querySelector(".pt")?.scrollIntoView({ behavior: "smooth" }); };
+  $("#edit", w).addEventListener("click", close); $("#edit2", w).addEventListener("click", close);
+  $("#pay", w).addEventListener("click", () => { $("#edit2", w).remove(); pay(w, items, a); });
+}
+async function pay(w, items, a) {
+  const btn = $("#pay", w); btn.classList.add("busy"); btn.textContent = "Filling your Wolt cart…";
+  const prog = $("#prog", w); prog.innerHTML = `<div class="card"><b>Filling your Wolt cart…</b><ul class="prog" id="pl"></ul></div>`;
+  let job; try { job = await API.approve({ ...S.basket, items }, S.plan2, a.line); } catch (e) { btn.classList.remove("busy"); btn.textContent = "Try again"; return toast("The bot couldn't start"); }
+  let st, shown = 0;
+  do { st = await API.status(job.job_id); const ul = $("#pl", w); st.lines.slice(shown).forEach((l) => ul.insertAdjacentHTML("beforeend", `<li>${esc(l)}</li>`)); shown = st.lines.length; ul.lastElementChild?.scrollIntoView({ block: "nearest" }); if (!st.done) await sleep(350); } while (!st.done);
+  S.step = 5; panel(true); confetti();
+  btn.textContent = "Cart ready ✓"; const url = st.checkout_url || "https://wolt.com";
+  prog.insertAdjacentHTML("beforeend", `<div class="redir" style="margin-top:12px"><span class="ring go" id="cd">3</span><span>Redirecting you to Wolt to pay…<br><a href="${esc(url)}" target="_blank" rel="noopener" style="font-weight:600;font-size:12.5px;text-decoration:underline">or open Wolt now</a></span></div>`);
+  for (let n = 3; n > 0; n--) { $("#cd", w).textContent = n; await sleep(1000); }
+  $("#cd", w).textContent = "✓"; $("#cd", w).classList.remove("go");
+  window.open(url, "_blank", "noopener");
+}
+
+/* right panel: steps, budget bar, filling bag, products */
+function panel(flash) {
+  const el = $("#panel"); if (!el) return;
+  const steps = `<div class="steps">${["chat", "meals", "products", "receipt", "pay"].map((s, i) => `<div class="${i < S.step ? "on" : ""}"><i></i>${s}</div>`).join("")}</div>`;
+  const budget = S.profile?.budget_ft || 25000;
+  if (S.step < 3) {
+    const days = S.plan?.days || [], est = days.filter((d) => !S.off?.has(d.day)).reduce((s, d) => s + d.price_per_portion_ft * d.servings, 0);
+    el.innerHTML = `<div class="ph"><h3>${esc(S.title)}</h3><div><div class="big">${days.length ? "≈ " + ft(est) : "0 Ft"}</div><div class="of">${days.length ? "ingredients estimate" : "tell me what you need"}</div></div></div>
+      <div class="bar"><i style="width:${Math.min(100, est / budget * 100)}%"></i></div><div class="prow2"><span>budget ${ft(budget)}</span><b style="${est > budget ? "color:var(--chilli)" : ""}">${!days.length ? "" : est > budget ? "over by " + ft(est - budget) : ft(budget - est) + " to spare"}</b></div>${steps}
+      ${days.length ? `<div class="week">${days.map((d, i) => `<div style="${S.off?.has(d.day) ? "opacity:.35;text-decoration:line-through" : ""}"><span><i style="background:${COLORS[i % 7]}"></i><b style="font-size:11px;color:var(--mut);margin-right:6px">${esc(d.day).toUpperCase()}</b>${esc(d.meal)}</span><b>${ft(d.price_per_portion_ft)}</b></div>`).join("")}</div>` : ""}
+      <div class="bigbag" style="margin-top:auto">${bag(0, -0.9).replace('width="200" height="230"', 'width="170" height="196"')}</div>
+      ${days.length ? `<button class="cta" id="pc">Show products →</button>` : `<div class="card" style="font-size:13px;color:var(--mut)">1 · chat: who, budget, what you don't eat<br>2 · pick meals<br>3 · check products &amp; amounts<br>4 · receipt → pay in Wolt</div>`}`;
+    $("#pc", el)?.addEventListener("click", showProducts);
+    return;
+  }
+  const b = S.basket, n = b.items.filter((x) => x.qty).length, c = b.checks || {};
+  el.innerHTML = `<div class="ph"><h3>Basket (${n})</h3><div><div class="big ${flash ? "flash" : ""}">${ft(b.total_ft)}</div><div class="of">of ${ft(b.budget_ft)} budget</div></div></div>
+    <div class="bar"><i style="width:${Math.min(100, b.total_ft / b.budget_ft * 100)}%;${b.total_ft > b.budget_ft ? "background:var(--chilli)" : ""}"></i></div>
+    <div class="prow2"><span>Wolt Market</span><b style="${b.saved_ft < 0 ? "color:var(--chilli)" : ""}">${b.saved_ft < 0 ? "over by " + ft(-b.saved_ft) : "saved " + ft(b.saved_ft)}</b></div>
+    <div class="checks"><span class="chk" style="${c.under_budget ? "" : "background:#F9D9DF;color:var(--chilli)"}">${c.under_budget ? "✓" : "✕"} under budget</span><span class="chk">${c.allergens_ok === false ? "✕" : "✓"} allergens ok</span><span class="chk">${c.min_order_ok ? "✓" : "✕"} min order</span></div>${steps}
+    <div class="minis">${b.items.filter((x) => x.qty).map((x, i) => `<div class="mini" style="animation-delay:${Math.min(i, 9) * .04}s">${x.image ? `<img src="${esc(x.image)}" alt="">` : ""}<div class="n">${esc(x.name.split(",")[0])}</div><div class="p">${ft(x.line_total_ft)}<span style="color:var(--mut)">${x.qty}×</span></div></div>`).join("")}</div>
+    ${S.step === 3 ? `<button class="cta" id="pr" style="margin-top:auto">See receipt →</button>` : ""}`;
+  $("#pr", el)?.addEventListener("click", showReceipt);
+}
+
+/* ───────────── My Bags ───────────── */
+const BANDS = [["var(--farm)", "var(--lgreen)"], ["var(--chilli)", "var(--light)"], ["var(--lettuce)", "var(--light)"], ["var(--lgreen)", "var(--farm)"], ["var(--lemon)", "var(--chilli)"], ["var(--pumpkin)", "var(--chilli)"]];
+const fmtD = (s) => new Date(s + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+async function bagsView() {
+  view.className = "pg bagsp"; view.innerHTML = `<div class="mbh"><div><h1 style="font-size:54px;font-weight:700;letter-spacing:-.045em;line-height:1">My Bags</h1><p>Manage your shopping lists and track your purchases</p></div></div>`;
+  const [h, sm] = await Promise.all([API.history(), API.summary()]);
+  let mode = "monthly", sel = 0;
+  const draw = () => {
+    const spent = mode === "monthly" ? sm.last_30_days.spent_ft : (sm.weeks.at(-1)?.spent_ft || 0);
+    const bud = mode === "monthly" ? sm.last_30_days.budget_ft : (sm.weeks.at(-1)?.budget_ft || 25000);
+    const maxW = Math.max(...sm.weeks.map((w) => w.spent_ft), 1), e = h[sel];
+    view.innerHTML = `<div class="mbh"><div><h1>My Bags</h1><p>Manage your shopping lists and track your purchases</p></div>
+      <span class="seg"><b data-m="weekly" class="${mode === "weekly" ? "on" : ""}">Weekly</b><b data-m="monthly" class="${mode === "monthly" ? "on" : ""}">Monthly</b></span></div>
+      <div class="mbg"><div class="fan">${h.slice(0, 6).map((x, i) => { const [bg, fg] = BANDS[i % 6];
+        return `<div class="band ${i === sel ? "sel" : ""}" data-i="${i}" style="top:${i * 96 + (i > sel ? 44 : 0)}px;background:${bg};color:${fg};--a:${i % 2 ? 0 : 3}%;--b:${[10, 4, 0, 10, 2, 8][i]}%;--c:${[0, 4, 2, 6, 0, 5][i]}%;z-index:${i === sel ? 9 : i};transform:rotate(${[-1.2, .8, -.6, 1, -.8, .6][i]}deg);animation-delay:${i * .07}s">
+          <h4>Weekly meal prep</h4><div class="s">${fmtD(x.week_start)}–${fmtD(x.week_end)} · ${x.items.length} products</div>${i === sel ? `<span class="tg">${x.meals.length} meals · saved ${ft(x.saved_ft)}</span>` : ""}<span class="num">${String(Math.round(x.total_ft)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")}<span style="font-size:20px"> Ft</span></span></div>`; }).join("")}</div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="stat"><div class="k">Spent ${mode === "monthly" ? "in the last 30 days" : "this week"}</div><div class="v">${ft(spent)}</div><div class="bar" style="margin-top:10px"><i style="width:${Math.min(100, spent / bud * 100)}%"></i></div><div class="prow2" style="margin-top:6px"><span>budget ${ft(bud)}</span><b style="${spent > bud ? "color:var(--chilli)" : ""}">${spent > bud ? "over by " + ft(spent - bud) : ft(bud - spent) + " left"}</b></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div class="stat" style="animation-delay:.08s"><div class="k">Orders</div><div class="v">${mode === "monthly" ? sm.last_30_days.orders : 1}</div></div><div class="stat" style="animation-delay:.12s"><div class="k">Per meal</div><div class="v">${String(sm.avg_per_meal_ft)}<span style="font-size:22px"> Ft</span></div></div></div>
+        <div class="stat" style="animation-delay:.16s"><div class="k">Last 6 weeks</div><div class="mbar">${sm.weeks.map((w, i) => `<div><i style="height:${w.spent_ft / maxW * 110}px;background:${COLORS[(i + 2) % 7]};animation-delay:${i * .07}s"></i>${fmtD(w.week_start)}</div>`).join("")}</div></div>
+        <div class="stat" style="animation-delay:.2s"><div class="k">Money kept under budget</div><div class="v" style="color:var(--lettuce)">${ft(sm.saved_total_ft)}</div><div class="prow2" style="margin-top:4px"><span>across your last ${h.length} orders: what you didn't spend of each week's budget</span></div></div></div>
+      <div class="flipw"><div class="flip"><div class="face front" style="background:${BANDS[sel % 6][0]};color:${BANDS[sel % 6][1]}"><h3>Weekly meal prep</h3><div class="s">${fmtD(e.week_start)}–${fmtD(e.week_end)}</div><div class="fbig">${ft(e.total_ft)}</div><div class="s">${e.items.length} products · ${e.meals.length} meals</div></div>
+        <div class="face back" style="background:${BANDS[sel % 6][0]};color:#fff"><h3>Weekly meal prep</h3><div class="s">${fmtD(e.week_start)}–${fmtD(e.week_end)} · ${e.items.length} products · ${ft(e.total_ft)}</div>
+          <span class="seg ftab"><b data-t="meals" class="on">Meals</b><b data-t="receipt">Receipt</b></span><div class="fbody" id="fbody"></div>
+          <div class="bt"><div style="background:rgba(255,255,255,.18);cursor:pointer" id="rep">Repeat order</div><div style="background:#fff;color:var(--ink);cursor:pointer" id="cp">Copy list</div></div></div></div></div></div>`;
+    const fb = (tab) => { $("#fbody").innerHTML = tab === "meals"
+        ? e.meals.map((m, i) => `<div class="fm" style="animation-delay:${i * .05}s"><span class="fp">${plate(plateFor(m.meal, i))}</span><b>${esc(m.day).toUpperCase()}</b><span>${esc(m.meal)}</span></div>`).join("")
+        : `<div class="frc">${e.items.map((x) => `<div class="l"><span>${x.qty}× ${esc(x.name.split(",")[0].slice(0, 26).toLowerCase())}</span><span>${ft(x.line_total_ft)}</span></div>`).join("")}<div class="hr"></div><div class="l tot"><span>TOTAL</span><span>${ft(e.total_ft)}</span></div><div class="l"><span>saved</span><span>${ft(e.saved_ft)}</span></div></div>`;
+      view.querySelectorAll(".ftab b").forEach((x) => x.classList.toggle("on", x.dataset.t === tab)); };
+    fb("meals"); view.querySelectorAll(".ftab b").forEach((x) => x.addEventListener("click", () => fb(x.dataset.t)));
+    view.querySelectorAll(".band").forEach((b) => b.addEventListener("click", () => { sel = +b.dataset.i; draw(); }));
+    view.querySelectorAll(".mbh .seg b").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.m; draw(); }));
+    $("#cp").addEventListener("click", () => { navigator.clipboard?.writeText(e.items.map((x) => `${x.qty}× ${x.name} — ${ft(x.line_total_ft)}`).join("\n")).then(() => toast("List copied"), () => toast("Couldn't copy")); });
+    $("#rep").addEventListener("click", async () => { location.hash = "#chat"; await sleep(50); S = { title: "Repeat order", msgs: [], profile: { budget_ft: e.budget_ft, people: 2 }, plan: e.plan, step: 2 }; convView(); add(me("Repeat this order")); showMeals(); });
+  };
+  draw();
+}
+
+/* ───────────── Account ───────────── */
+async function accountView() {
+  view.className = "pg";
+  const u = user = await API.getProfile();
+  const p = u.prefs || {};
+  const tags = (arr, cls) => (arr || []).map((t) => `<span class="tag ${cls}">${esc(t)}</span>`).join("");
+  view.innerHTML = `<div class="accp">
+    <div class="prof" style="grid-row:span 3"><div class="big">${esc((u.name || "A")[0])}</div><h2>${esc(u.name)}</h2><div class="l">${u.wolt_connected ? "Wolt connected ✓" : "Wolt not connected"}</div>
+      <label class="field">Name<input id="f-name" value="${esc(u.name)}"></label><label class="field">Email<input id="f-email" value="${esc(u.email)}"></label><label class="field">Phone<input id="f-phone" value="${esc(u.phone)}"></label>
+      <div style="margin-top:auto;display:grid;place-items:center">${bag(1, -1.6).replace('width="200" height="230"', 'width="150" height="172"')}</div></div>
+    <div class="sec"><h3>Delivery addresses</h3>${(u.addresses || []).map((a, i) => `<div class="addr"><div class="ic" style="background:${["var(--light)", "#FDE8C9", "#F9D9DF"][i % 3]}">${["⌂", "W", "♥"][i % 3]}</div><div class="t"><b>${esc(a.label)}</b><span>${esc(a.line)}${a.note ? " · " + esc(a.note) : ""}</span></div>${a.default ? `<span class="def">default</span>` : `<button class="chip" data-def="${i}" style="padding:5px 10px;font-size:12px">make default</button>`}</div>`).join("")}</div>
+    <div class="sec"><h3>Budget</h3><label class="field">Weekly groceries (Ft)<input id="f-wb" type="number" value="${p.budget_ft || 25000}"></label><label class="field">Monthly limit (Ft)<input id="f-mb" type="number" value="${u.monthly_budget_ft || 100000}"></label></div>
+    <div class="sec"><h3>Household &amp; food</h3><label class="field">People<input id="f-pp" type="number" value="${p.people || 2}"></label><label class="field">Max cooking time (min)<input id="f-cm" type="number" value="${p.cook_minutes || 40}"></label>
+      <div style="font-size:12.5px;font-weight:700;color:var(--mut);margin:6px 0">Never buy</div><div class="tags">${tags(p.allergies, "no") || `<span class="tag">nothing yet</span>`}</div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--mut);margin:12px 0 6px">We love</div><div class="tags">${tags(u.cuisines?.length ? u.cuisines : p.likes, "yes")}</div></div>
+    <div class="sec"><h3>Notifications</h3><div class="kvrow"><span>Weekly plan reminder</span><b>${esc(u.notify || "Friday 18:00")}</b></div><div class="kvrow"><span>When the Wolt cart is ready</span><span class="tog"></span></div><div class="kvrow"><span>Monthly spending summary</span><span class="tog off" id="tg"></span></div>
+      <button class="cta save" id="save" style="width:100%">Save changes</button></div></div>`;
+  $("#tg").addEventListener("click", (e) => e.target.classList.toggle("off"));
+  view.querySelectorAll("[data-def]").forEach((b) => b.addEventListener("click", async () => { u.addresses.forEach((a, i) => (a.default = i === +b.dataset.def)); user = await API.saveProfile(u); toast("Default address changed"); accountView(); }));
+  $("#save").addEventListener("click", async () => {
+    Object.assign(u, { name: $("#f-name").value, email: $("#f-email").value, phone: $("#f-phone").value, monthly_budget_ft: +$("#f-mb").value });
+    u.prefs = { ...p, budget_ft: +$("#f-wb").value, people: +$("#f-pp").value, cook_minutes: +$("#f-cm").value };
+    user = await API.saveProfile(u); $("#av").textContent = (u.name || "A")[0]; toast("Saved ✓");
+  });
+}
+
+/* ───────────── routing ───────────── */
+function route() {
+  const r = (location.hash || "#chat").slice(1);
+  document.querySelectorAll(".top [data-r]").forEach((a) => a.classList.toggle("on", a.dataset.r === r));
+  window.scrollTo(0, 0);
+  if (r === "bags") bagsView(); else if (r === "account") accountView(); else startView();
+}
+addEventListener("hashchange", route); route();
+}
+document.querySelector('.top [data-r="chat"]').addEventListener("click", () => { if ((location.hash || "#chat") === "#chat") setTimeout(() => dispatchEvent(new HashChangeEvent("hashchange")), 0); });

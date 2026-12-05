@@ -1,0 +1,108 @@
+/* live-site additions on top of base.css (the v2 mockup styles) */
+a{color:inherit;text-decoration:none}
+.top{position:fixed;background:linear-gradient(#FAF9F5 70%,rgba(250,249,245,0))}
+.nav,.chip,.gc,.cta,.pay,.ghost,.send,.band,.fav .r,.seg b,.stp i{cursor:pointer;transition:transform .18s,box-shadow .18s,background .18s}
+.nav:hover,.chip:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(30,30,20,.1)}
+.av{cursor:pointer}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
+#view{position:relative;min-height:100vh}
+/* start */
+.start .hero{position:relative;top:auto;padding-top:150px}
+.start .bg{position:absolute;inset:0;overflow:hidden}
+.ask textarea{width:100%;border:0;outline:0;resize:none;font:500 18px/1.4 "Plus Jakarta Sans",sans-serif;color:var(--ink);background:transparent;height:30px}
+.ask:focus-within{box-shadow:0 0 0 3px var(--lgreen),0 20px 50px rgba(30,30,20,.08)}
+.send:hover{transform:scale(1.08)}.send:active{transform:scale(.94)}
+.gc{animation:pop .6s cubic-bezier(.2,1.4,.4,1) both}.gc:nth-child(2){animation-delay:.08s}.gc:nth-child(3){animation-delay:.16s}.gc:nth-child(4){animation-delay:.24s}
+.gc:hover{transform:translateY(-8px) rotate(-1.5deg);box-shadow:0 26px 40px rgba(30,30,20,.2)}.gc:hover .gi svg{animation:wig .5s ease}
+.more2 u{cursor:pointer}
+@keyframes pop{from{opacity:0;transform:translateY(26px) scale(.92)}}
+@keyframes wig{30%{transform:rotate(-8deg) scale(1.08)}70%{transform:rotate(6deg)}}
+.hero h1 span{display:inline-block;animation:rise .7s cubic-bezier(.2,1,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(40px)}}
+.leave .hero,.leave .bg{animation:out .45s ease forwards}@keyframes out{to{opacity:0;transform:translateY(-40px) scale(.97)}}
+/* conversation */
+.conv .main{position:relative;top:0;left:0;width:auto;margin-right:400px;min-height:100vh;padding:90px 40px 24px 64px}
+.conv .chat{justify-content:flex-start;overflow:visible;padding-bottom:110px}
+.conv .composer{position:fixed;left:64px;right:440px;bottom:18px;z-index:4}
+.composer input{flex:1;border:0;outline:0;font:500 15px "Plus Jakarta Sans",sans-serif;background:transparent}
+.conv .panel{position:fixed;top:0;padding-top:90px}
+.msg,.meals,.pt,.rw,.sug,.answered{animation:in .45s cubic-bezier(.2,1,.3,1) both}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.typing .b{display:flex;gap:5px;padding:16px}.typing i{width:8px;height:8px;border-radius:50%;background:#b9b6ab;animation:dot 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{40%{transform:translateY(-6px);background:var(--farm)}}
+.sug .chip.used{opacity:.45;pointer-events:none}
+.meal{animation:pop .55s cubic-bezier(.2,1.4,.4,1) both;cursor:pointer;transition:transform .2s,opacity .2s}
+.meal:hover{transform:translateY(-5px) rotate(-1deg)}.meal:hover .pl svg{animation:spin 1.2s ease}
+@keyframes spin{to{transform:rotate(360deg)}}
+.meal .sw,.meal .tk{cursor:pointer;z-index:2}.meal.swapping .pl svg{animation:spin .6s linear infinite}
+.pr{animation:in .4s both}.stp i{font-style:normal;padding:0 2px}.stp i:hover{color:var(--lettuce)}
+.pr.gone{opacity:.35;text-decoration:line-through}
+.notice{margin-left:44px;font-size:13px;background:#FDE8C9;color:#8a4a12;border-radius:12px;padding:8px 12px}
+.rc{animation:print 1.1s cubic-bezier(.3,.8,.3,1) both}@keyframes print{from{clip-path:inset(0 0 100% 0);transform:translateY(-20px)}to{clip-path:inset(0 0 -20px 0)}}
+.pay:hover{transform:translateY(-3px);box-shadow:0 20px 36px rgba(30,92,72,.4)}.pay:active{transform:scale(.98)}
+.pay.busy{opacity:.6;pointer-events:none}
+.prog li{animation:in .3s both}
+.ring.go{animation:ring 1s linear infinite}@keyframes ring{to{transform:rotate(360deg)}}
+.bigbag{display:grid;place-items:center;margin:4px 0}
+.bigbag .drop{animation:drop .7s cubic-bezier(.3,1.4,.5,1) both}@keyframes drop{from{transform:translateY(-180px) rotate(-20deg);opacity:0}}
+.big{transition:color .3s}.flash{animation:flash .6s}@keyframes flash{30%{color:var(--lettuce);transform:scale(1.06)}}
+.panel .minis{max-height:300px;overflow:auto}
+.mini{animation:pop .4s both}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+.confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall 2.4s cubic-bezier(.3,.6,.5,1) forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+/* my bags */
+.pg{padding:100px 48px 40px}
+.bagsp .mbh{animation:in .5s both}
+.bagsp .mbg{height:auto;min-height:640px;align-items:start}
+.bagsp .fan{min-height:640px}
+.band{animation:deal .6s cubic-bezier(.2,1.2,.4,1) both;transition:transform .25s,box-shadow .25s}
+.band:hover{transform:translateX(12px) rotate(0)!important}
+@keyframes deal{from{opacity:0;transform:translateX(-120px) rotate(-8deg)}}
+.det{animation:in .4s both;min-height:640px}
+.det .gl{animation:in .35s both}
+.stat{animation:in .5s both}
+.mbar i{animation:grow .8s cubic-bezier(.2,1,.3,1) both;transform-origin:bottom}@keyframes grow{from{transform:scaleY(0)}}
+/* account */
+.accp{display:grid;grid-template-columns:330px 1fr 1fr;gap:20px;align-content:start}
+.accp .sec,.accp .prof{animation:in .5s both}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:12.5px;font-weight:700;color:var(--mut)}
+.field input{font:600 15px "Plus Jakarta Sans",sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);outline:0}
+.field input:focus{border-color:var(--lettuce);box-shadow:0 0 0 3px var(--light)}
+.prof .field{color:rgba(255,255,255,.7)}.prof .field input{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff}
+.tag{cursor:pointer}.tag .x{margin-left:6px;opacity:.6}
+.save{margin-top:8px}
+.toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,120px);background:var(--farm);color:#fff;font-weight:800;padding:12px 20px;border-radius:99px;transition:transform .35s cubic-bezier(.2,1.4,.4,1);z-index:60}
+.toast.on{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:1100px){.conv .main{margin-right:0}.conv .panel{position:relative;width:auto;padding-top:20px}.conv .composer{right:20px;left:20px}
+  .gal{grid-template-columns:repeat(2,210px)}.meals{grid-template-columns:repeat(2,minmax(0,1fr))}.accp,.bagsp .mbg{grid-template-columns:1fr}.hero h1{font-size:46px}.ask{width:auto;margin:24px 16px 0}.bg{display:none}}
+.prog{max-height:240px;overflow:auto}
+
+.more-h{display:none!important}
+.loadmore{align-self:center;margin-left:44px;font-weight:800;font-size:14px;padding:11px 20px;border-radius:99px;background:#fff;border:1.5px dashed var(--farm);color:var(--farm);animation:in .4s both;display:block}
+.loadmore:hover{background:var(--light)}
+.pt .loadmore{margin:10px auto}
+/* receipt page */
+.rpage{position:fixed;inset:0;z-index:40;overflow:auto;padding:90px 48px 60px;background-color:#FAF9F5;background-image:linear-gradient(#ECEAE2 1px,transparent 1px),linear-gradient(90deg,#ECEAE2 1px,transparent 1px);background-size:22px 22px;animation:pageup .45s cubic-bezier(.2,1,.3,1) both}
+.rpage.bye{animation:pagedown .35s ease forwards}
+@keyframes pageup{from{opacity:0;transform:translateY(60px)}}@keyframes pagedown{to{opacity:0;transform:translateY(60px)}}
+.rtop{max-width:1000px;margin:0 auto 22px;display:flex;gap:22px;align-items:center}.rtop h1{font-size:44px;font-weight:800;letter-spacing:-.045em;line-height:1}.rtop p{color:var(--mut);margin-top:6px}.rtop .ghost{padding:12px 18px;flex:none}
+.rpage .rw{max-width:1000px;margin:0 auto;grid-template-columns:520px 1fr;gap:28px}
+.rpage .rc{font-size:13.5px;padding:28px 30px 34px}.rpage .rc .l{animation:in .3s both}
+.rpage .pb{position:sticky;top:0}
+/* my bags flip card */
+.flipw{perspective:1800px;min-height:640px}
+.flip{position:relative;height:640px;transform-style:preserve-3d;animation:liftflip 1.2s cubic-bezier(.3,.7,.3,1) forwards}
+@keyframes liftflip{0%{transform:translate(-80px,80px) rotate(-4deg) scale(.85)}35%{transform:translateY(-36px) rotate(0) scale(1.03)}55%{transform:translateY(-36px) rotateY(0) scale(1.03)}100%{transform:translateY(0) rotateY(180deg) scale(1)}}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:26px;padding:22px;display:flex;flex-direction:column;box-shadow:0 30px 60px rgba(30,30,20,.25)}
+.face h3{font-size:28px;font-weight:800;letter-spacing:-.035em;line-height:1.05}.face .s{font-size:13px;opacity:.85;margin:4px 0 12px}
+.front .fbig{font-size:64px;font-weight:800;letter-spacing:-.05em;margin-top:auto}
+.back{transform:rotateY(180deg)}
+.ftab{margin:0 0 12px;align-self:flex-start;background:rgba(255,255,255,.15);border:0}.ftab b{color:#fff;cursor:pointer}.ftab b.on{background:#fff;color:var(--ink)}
+.fbody{flex:1;overflow:auto;min-height:0}
+.fm{display:grid;grid-template-columns:52px 44px 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.2);font-size:14px;animation:in .35s both}.fm b{font-size:11.5px;opacity:.75}
+.fp svg{width:48px;height:48px;display:block}
+.frc{background:#fff;color:var(--ink);border-radius:14px;padding:14px 16px;font-family:"IBM Plex Mono",monospace;font-size:12px}.frc .l{display:flex;justify-content:space-between;line-height:1.75}.frc .hr{border-top:1.5px dashed #bbb;margin:8px 0}.frc .tot{font-weight:600;font-size:14px}
+.face .bt{display:flex;gap:8px;margin-top:12px}.face .bt div{flex:1;text-align:center;padding:12px;border-radius:14px;font-weight:800;font-size:14px}
+.band.sel{transform:translateX(26px) translateY(-6px)!important;box-shadow:0 0 0 4px var(--ink),0 18px 30px rgba(0,0,0,.2)}

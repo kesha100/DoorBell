@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DoorBell · Contact us</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#F6F5EE; --ink:#151515; --muted:#5B5A55; --line:#E4E2D8;
+    --green:#2E9A44; --yellow:#F0B81E; --forest:#1E5A45; --chilli:#BE1E3E; --lime:#A8CC3C;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:'Plus Jakarta Sans',system-ui,sans-serif; color:var(--ink);
+    background-color:var(--cream);
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:28px 28px;
+  }
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+  /* header */
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:14px;text-decoration:none;font-weight:800;font-size:24px;letter-spacing:-.5px}
+  .brand img{width:52px;height:52px;border-radius:12px;background:#fff;object-fit:contain;padding:4px}
+  nav{display:flex;gap:10px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:12px 22px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:700;font-size:16px;text-decoration:none}
+  .pill.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .pill:hover{border-color:var(--ink)}
+
+  /* hero */
+  .hero{text-align:center;padding:56px 0 36px}
+  .hero h1{margin:0;font-size:clamp(44px,7vw,88px);font-weight:800;letter-spacing:-3px;line-height:1}
+  .hero p{margin:18px auto 0;max-width:680px;font-size:19px;color:var(--muted);line-height:1.55}
+
+  /* layout */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:22px;align-items:start}
+  .card{border-radius:28px;padding:30px}
+
+  /* form */
+  .form-card{background:#fff;border:3px solid var(--lime)}
+  .form-card h2,.built h2,.team-title{margin:0 0 6px;font-size:28px;font-weight:800;letter-spacing:-.8px}
+  .form-card .sub{margin:0 0 22px;color:var(--muted)}
+  label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+  input,textarea{width:100%;font:inherit;font-size:16px;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--cream);color:var(--ink)}
+  input:focus,textarea:focus{outline:none;border-color:var(--forest);background:#fff}
+  textarea{min-height:130px;resize:vertical}
+  .err{color:var(--chilli);font-size:13px;margin-top:6px;min-height:1em}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;flex-wrap:wrap}
+  .hint{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted)}
+  .send{display:inline-flex;align-items:center;gap:10px;border:0;cursor:pointer;background:var(--forest);color:#fff;font:inherit;font-weight:700;font-size:16px;padding:14px 24px;border-radius:999px}
+  .send:hover{background:#174837}
+  .ok{display:none;margin-top:16px;padding:14px 16px;border-radius:14px;background:#EAF5E2;color:var(--forest);font-weight:600}
+
+  /* built with */
+  .built{background:var(--forest);color:#F4F1C1}
+  .built h2{color:#F5C518}
+  .built p{line-height:1.6;margin:10px 0}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .tag{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.12);font-weight:700;font-size:14px}
+  .tag.py{background:#F5C518;color:var(--forest)}
+  .mvp{margin-top:18px;padding:14px 16px;border-radius:16px;background:rgba(0,0,0,.18);font-size:14px;line-height:1.55}
+
+  /* team */
+  .team-head{text-align:center;margin:64px 0 24px}
+  .team-head p{color:var(--muted);margin:8px 0 0;font-size:17px}
+  .team{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+  .member{border-radius:28px;padding:26px;color:#fff;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 24px rgba(0,0,0,.08)}
+  .member img{width:112px;height:112px;border-radius:50%;object-fit:cover;border:4px solid rgba(255,255,255,.9)}
+  .member h3{margin:0;font-size:24px;font-weight:800;letter-spacing:-.5px}
+  .member .role{margin:0;font-weight:600;opacity:.9}
+  .member .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+  .member .links a{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.18);text-decoration:none;font-weight:700;font-size:14px}
+  .member .links a:hover{background:rgba(255,255,255,.3)}
+  .m1{background:var(--green)} .m2{background:var(--yellow);color:var(--ink)} .m3{background:var(--forest)} .m4{background:var(--chilli)}
+  .m2 .links a{background:rgba(0,0,0,.08)} .m2 .links a:hover{background:rgba(0,0,0,.15)}
+  .m3 h3{color:#F5C518}
+
+  footer{text-align:center;color:var(--muted);padding:56px 0 40px;font-size:15px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+  /* same top bar as the main site (frontend/site/base.css .top) */
+  .sb-top{position:sticky;top:0;z-index:5;height:72px;display:flex;align-items:center;gap:12px;padding:0 32px;background:linear-gradient(var(--cream) 70%,rgba(246,245,238,0))}
+  .sb-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.03em;margin-right:auto;text-decoration:none}
+  .sb-brand img{width:40px;height:40px;border-radius:10px;mix-blend-mode:multiply}
+  .sb-nav{font-weight:700;font-size:14px;padding:9px 16px;border-radius:99px;background:#fff;border:1px solid #E3E0D6;text-decoration:none;transition:transform .18s,box-shadow .18s}
+  .sb-nav:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(30,30,20,.1)}
+  .sb-nav.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .sb-av{width:40px;height:40px;border-radius:50%;background:#F3C21E;display:grid;place-items:center;font-weight:800;text-decoration:none}
+  .hero{padding-top:40px}
+</style>
+</head>
+<body>
+<div class="sb-top"><a class="sb-brand" href="index.html#chat"><img src="../assets/logo.jpg" alt="">DoorBell</a>
+  <a class="sb-nav" href="index.html#chat">New order</a><a class="sb-nav" href="index.html#bags">My Bags</a><a class="sb-nav on" href="contact.html" aria-current="page">Contact us</a>
+  <span class="sb-nav" id="sb-addr">📍 Home</span><a class="sb-av" href="index.html#account" id="sb-av">A</a></div>
+<div class="wrap">
+
+
+  <section class="hero">
+    <h1>Ring our bell.</h1>
+    <p>Questions, feedback or want to try DoorBell? We're four Computer Science students at ELTE who built this MVP in 40 hours at the AI Builders Hackathon in Budapest.</p>
+  </section>
+
+  <div class="grid">
+    <section class="card form-card" aria-labelledby="form-title">
+      <h2 id="form-title">Send us a message</h2>
+      <p class="sub">We'll get back to you as soon as we've slept.</p>
+      <form id="contact" novalidate>
+        <label for="name">Your name</label>
+        <input id="name" name="name" autocomplete="name" placeholder="Anna Kovács">
+        <div class="err" id="name-err"></div>
+
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" placeholder="anna@example.com">
+        <div class="err" id="email-err"></div>
+
+        <label for="msg">Message</label>
+        <textarea id="msg" name="msg" placeholder="I want DoorBell for my flat of 4…"></textarea>
+        <div class="err" id="msg-err"></div>
+
+        <div class="row">
+          <span class="hint">↵ send · we reply by email</span>
+          <button class="send" type="submit">Send message <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="ok" id="ok" role="status">Thanks! Your email app should open with the message ready to send.</div>
+      </form>
+    </section>
+
+    <section class="card built" aria-labelledby="built-title">
+      <h2 id="built-title">How we built it</h2>
+      <p>DoorBell is a hackathon MVP. The whole backend is written in <strong>Python</strong>: the AI meal planner, matching each ingredient to real Wolt Market products and prices, the budget logic that swaps items until the basket fits, the allergen flags, and the bot that fills your Wolt cart.</p>
+      <div class="tags">
+        <span class="tag py">Python</span>
+        <span class="tag">AI meal planning</span>
+        <span class="tag">Real Wolt Market prices</span>
+        <span class="tag">Budget engine</span>
+        <span class="tag">Cart bot</span>
+      </div>
+      <div class="mvp"><strong>Real in the MVP:</strong> meal plan, real products and prices, budget logic, allergy flags, filling a real Wolt cart.<br><strong>Mocked for now:</strong> weekly automatic run, your own Wolt login, payment, other shops.</div>
+    </section>
+  </div>
+
+  <section aria-labelledby="team-title">
+    <div class="team-head">
+      <h2 class="team-title" id="team-title">The team</h2>
+      <p>Computer Science students at ELTE, Budapest.</p>
+    </div>
+    <div class="team">
+      <article class="member m1">
+        <img src="assets/team/elenes.png" alt="Elene Samsiani">
+        <h3>Elene Samsiani</h3>
+        <p class="role">Computer Science · ELTE</p>
+        <div class="links">
+          <a href="https://www.linkedin.com/in/elene-samsiani-869192265/" target="_blank" rel="noopener">LinkedIn</a>
+          <a href="https://github.com/whoiselene" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </article>
+      <article class="member m2">
+        <img src="assets/team/aruke.png" alt="Aruuke Atabekova">
+        <h3>Aruuke Atabekova</h3>
+        <p class="role">Computer Science · ELTE</p>
+        <div class="links"><a href="#">LinkedIn</a><a href="#">GitHub</a></div>
+      </article>
+      <article class="member m3">
+        <img src="assets/team/roni.jpeg" alt="Andron Osiopov">
+        <h3>Andron Osiopov</h3>
+        <p class="role">Computer Science · ELTE</p>
+        <div class="links"><a href="#">LinkedIn</a><a href="#">GitHub</a></div>
+      </article>
+      <article class="member m4">
+        <img src="assets/team/sandro.png" alt="Aleksandre Utmelidze">
+        <h3>Sandro Utmelidze</h3>
+        <p class="role">Computer Science · ELTE</p>
+        <div class="links"><a href="#">LinkedIn</a><a href="#">GitHub</a></div>
+      </article>
+    </div>
+  </section>
+
+  <footer>Real Wolt Market prices · you check every product · you pay in Wolt, DoorBell never touches your money</footer>
+</div>
+
+<script>
+  try { const u = JSON.parse(localStorage.getItem('doorbell_mock_user_v1') || 'null'); if (u) { document.getElementById('sb-av').textContent = (u.name || 'A')[0];
+    const a = (u.addresses || []).find(x => x.default) || (u.addresses || [])[0]; if (a) document.getElementById('sb-addr').textContent = '📍 ' + a.label; } } catch (e) {}
+
+  const TEAM_EMAIL = 'hello@your-team-email.com'; // TODO: put your team email here
+  const form = document.getElementById('contact');
+  const fields = {
+    name: [document.getElementById('name'), document.getElementById('name-err'), v => v.trim() ? '' : 'Tell us your name first'],
+    email: [document.getElementById('email'), document.getElementById('email-err'), v => /^\S+@\S+\.\S+$/.test(v.trim()) ? '' : 'Enter a valid email'],
+    msg: [document.getElementById('msg'), document.getElementById('msg-err'), v => v.trim() ? '' : 'Write a message first'],
+  };
+  Object.values(fields).forEach(([el, err]) => el.addEventListener('input', () => { err.textContent = ''; }));
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    let ok = true;
+    for (const [el, err, check] of Object.values(fields)) {
+      const m = check(el.value); err.textContent = m; if (m) ok = false;
+    }
+    if (!ok) return;
+    const subject = encodeURIComponent('DoorBell: message from ' + fields.name[0].value.trim());
+    const body = encodeURIComponent(fields.msg[0].value.trim() + '\n\n— ' + fields.name[0].value.trim() + ' (' + fields.email[0].value.trim() + ')');
+    window.location.href = 'mailto:' + TEAM_EMAIL + '?subject=' + subject + '&body=' + body;
+    document.getElementById('ok').style.display = 'block';
+  });
+</script>
+</body>
+</html>
