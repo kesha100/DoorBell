@@ -12,7 +12,7 @@ load_dotenv(ROOT / ".env")
 CATALOG_PATH = Path(os.getenv("DOORBELL_CATALOG", DATA / "wolt_market_catalog.json"))
 DB_PATH = Path(os.getenv("DOORBELL_DB", ROOT / "backend" / "doorbell.db"))
 
-MODEL = os.getenv("DOORBELL_MODEL", "claude-opus-5-5")
+MODEL = os.getenv("DOORBELL_MODEL", "gpt-5")    # any OpenAI model with structured outputs
 CHAT_EFFORT = os.getenv("DOORBELL_CHAT_EFFORT", "low")       # short interview turns: keep them fast
 PLAN_EFFORT = os.getenv("DOORBELL_PLAN_EFFORT", "medium")    # plan + budget math
 
@@ -21,7 +21,7 @@ BOT_MODE = os.getenv("DOORBELL_BOT", "real")
 BOT_KEEP_OPEN_S = int(os.getenv("DOORBELL_BOT_KEEP_OPEN", "120"))
 
 # Only the frontend dev server may call the API from a browser. The API has no auth, so "*" would let any
-# website you visit start the cart bot or spend Claude credits. Phone on Wi-Fi: add http://<laptop-ip>:5500.
+# website you visit start the cart bot or spend OpenAI credits. Phone on Wi-Fi: add http://<laptop-ip>:5500.
 CORS_ORIGINS = [o.strip() for o in os.getenv(
     "DOORBELL_CORS", "http://localhost:5500,http://127.0.0.1:5500").split(",") if o.strip()]
 # Host header values the API answers to (blocks DNS rebinding). Phone demo: add the laptop's IP.

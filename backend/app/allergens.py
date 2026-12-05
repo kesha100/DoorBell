@@ -1,6 +1,6 @@
 """Deterministic allergen / diet check on Hungarian product names.
 
-Claude is told about allergies too, but the basket check must not depend on the model getting it right."""
+The model is told about allergies too, but the basket check must not depend on the model getting it right."""
 import re
 
 from .schemas import Profile

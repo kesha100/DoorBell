@@ -112,18 +112,18 @@ def test_llm_error_becomes_502(client, monkeypatch):
 
 
 def test_missing_credentials_become_502_not_500(client, monkeypatch):
-    """The SDK raises a bare TypeError when it finds no credentials; a 500 would also lose CORS headers."""
-    from types import SimpleNamespace
+    """No key: the OpenAI client raises when created. A 500 would also lose the CORS headers."""
+    import openai
     from backend.tests.conftest import REAL_PARSE
 
-    def no_auth(**kw):
-        raise TypeError('"Could not resolve authentication method. Expected one of api_key, auth_token..."')
-    stub = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(parse=no_auth)))
-    monkeypatch.setattr(llm, "client", lambda: stub)
+    def no_key():
+        raise openai.OpenAIError("The api_key client option must be set either by passing api_key to the "
+                                 "client or by setting the OPENAI_API_KEY environment variable")
+    monkeypatch.setattr(llm, "client", no_key)
     monkeypatch.setattr(llm, "parse", REAL_PARSE)
     r = client.post("/chat", json={"messages": [{"role": "user", "content": "hi"}]},
                     headers={"Origin": "http://localhost:5500"})
-    assert r.status_code == 502 and "ANTHROPIC_API_KEY" in r.json()["detail"]
+    assert r.status_code == 502 and "OPENAI_API_KEY" in r.json()["detail"]
     assert r.headers["access-control-allow-origin"] == "http://localhost:5500"
 
 
