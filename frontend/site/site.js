@@ -188,17 +188,44 @@ async function showProducts() {
   const t = add(`<div class="pt"><div class="pr h"><span></span><span>PRODUCT</span><span>AMOUNT</span><span>QTY</span><span style="text-align:right">PRICE</span></div>${b.items.map((x, i) => rowHTML(x, i)).join("")}${b.items.length > 8 ? `<button class="loadmore" id="lmp" style="margin:10px auto">Show all ${b.items.length} products (+${b.items.length - 8})</button>` : ""}</div>`);
   t.querySelector("#lmp")?.addEventListener("click", (e) => { e.stopPropagation(); S.allProd = true; t.querySelectorAll(".more-h").forEach((r) => r.classList.remove("more-h")); e.target.remove(); });
   t.addEventListener("click", (e) => { const s = e.target.closest("[data-d]"); if (!s) return; const i = +s.closest(".pr").dataset.i, it = S.basket.items[i];
-    it.qty = Math.max(0, it.qty + +s.dataset.d); it.line_total_ft = it.qty * it.price_ft; s.closest(".pr").outerHTML = rowHTML(it, i); recalc(); });
+    it.qty = Math.max(0, it.qty + +s.dataset.d); it.line_total_ft = it.qty * it.price_ft;
+    // patch the row's numbers in place: replacing the element would replay its entry animation on every click
+    const row = s.closest(".pr"); row.classList.toggle("gone", !it.qty);
+    $(".stp span", row).textContent = it.qty; $(".am b", row).textContent = amountText(it); $(".lt", row).innerHTML = lineHTML(it);
+    recalc(i); });
   chips(["See receipt →", "Remove leftovers", "Add drinks & snacks"], (c) => c.startsWith("See") ? showReceipt() : (add(me(c)), typing(500).then(() => add(ai("Noted. In the full version I'll redo the basket for that; for now adjust amounts with + and −.")))));
   panel(true);
 }
 const rowHTML = (x, i) => `<div class="pr ${x.qty ? "" : "gone"} ${i >= 8 && !S.allProd ? "more-h" : ""}" data-i="${i}" style="animation-delay:${Math.min(i, 12) * .03}s">${x.image ? `<img src="${esc(x.image)}" alt="">` : "<span></span>"}<div><div class="nm">${esc(x.name.split(",")[0])}</div><div class="for">${x.ingredient ? "for " + esc(x.ingredient) : ""}</div></div>
-  <div class="am"><b>${x.qty} × ${esc(x.name.split(",").slice(1).join(",").trim() || "pack")}</b></div><div><span class="stp"><i data-d="-1">−</i><span>${x.qty}</span><i data-d="1">+</i></span></div>
-  <div class="lt">${ft(x.line_total_ft)}<span>${ft(x.price_ft)} each</span></div></div>`;
-function recalc() {
+  <div class="am"><b>${esc(amountText(x))}</b></div><div><span class="stp"><i data-d="-1">−</i><span>${x.qty}</span><i data-d="1">+</i></span></div>
+  <div class="lt">${lineHTML(x)}</div></div>`;
+const amountText = (x) => `${x.qty} × ${x.name.split(",").slice(1).join(",").trim() || "pack"}`;   // plain text: set via textContent or esc()
+const lineHTML = (x) => `${ft(x.line_total_ft)}<span>${ft(x.price_ft)} each</span>`;
+function recalc(i) {
   const b = S.basket; b.total_ft = b.items.reduce((s, x) => s + x.line_total_ft, 0); b.saved_ft = (b.budget_ft || 0) - b.total_ft;
   b.checks = { ...b.checks, under_budget: b.total_ft <= b.budget_ft, min_order_ok: b.total_ft >= 4500 };
-  panel(true);
+  updateBasketPanel(i);
+}
+// a + / − click: change only the numbers and the one product card in the right panel, so nothing else re-animates
+function updateBasketPanel(i) {
+  const el = $("#panel"), minis = el && $(".minis", el);
+  if (!minis || S.step !== 3) return panel(true);                  // panel not showing the basket: draw it fully
+  const b = S.basket, c = b.checks, over = b.total_ft > b.budget_ft;
+  $(".ph h3", el).textContent = `Basket (${b.items.filter((x) => x.qty).length})`;
+  const big = $(".ph .big", el); big.textContent = ft(b.total_ft);
+  big.classList.remove("flash"); void big.offsetWidth; big.classList.add("flash");      // forcing a reflow restarts the flash
+  $(".ph .of", el).textContent = `of ${ft(b.budget_ft)} budget`;
+  const bar = $(".bar i", el); bar.style.width = `${Math.min(100, b.total_ft / b.budget_ft * 100)}%`; bar.style.background = over ? "var(--chilli)" : "";
+  const sv = $(".prow2 b", el); sv.textContent = b.saved_ft < 0 ? "over by " + ft(-b.saved_ft) : "saved " + ft(b.saved_ft); sv.style.color = b.saved_ft < 0 ? "var(--chilli)" : "";
+  const [ub, al, mo] = el.querySelectorAll(".checks .chk");
+  ub.textContent = `${c.under_budget ? "✓" : "✕"} under budget`; ub.style.cssText = c.under_budget ? "" : "background:#F9D9DF;color:var(--chilli)";
+  al.textContent = `${c.allergens_ok === false ? "✕" : "✓"} allergens ok`; mo.textContent = `${c.min_order_ok ? "✓" : "✕"} min order`;
+  if (i == null) return;
+  const x = b.items[i], card = minis.querySelector(`.mini[data-i="${i}"]`);
+  if (!x.qty) return card?.remove();
+  if (card) { $(".p", card).innerHTML = miniPrice(x); return; }
+  const next = [...minis.querySelectorAll(".mini")].find((m) => +m.dataset.i > i);   // keep basket order; only this card pops in
+  if (next) next.insertAdjacentHTML("beforebegin", miniHTML(x, i, 0)); else minis.insertAdjacentHTML("beforeend", miniHTML(x, i, 0));
 }
 async function showReceipt() {
   S.step = 4; panel(true);
@@ -272,10 +299,12 @@ function panel(flash) {
     <div class="bar"><i style="width:${Math.min(100, b.total_ft / b.budget_ft * 100)}%;${b.total_ft > b.budget_ft ? "background:var(--chilli)" : ""}"></i></div>
     <div class="prow2"><span>Wolt Market</span><b style="${b.saved_ft < 0 ? "color:var(--chilli)" : ""}">${b.saved_ft < 0 ? "over by " + ft(-b.saved_ft) : "saved " + ft(b.saved_ft)}</b></div>
     <div class="checks"><span class="chk" style="${c.under_budget ? "" : "background:#F9D9DF;color:var(--chilli)"}">${c.under_budget ? "✓" : "✕"} under budget</span><span class="chk">${c.allergens_ok === false ? "✕" : "✓"} allergens ok</span><span class="chk">${c.min_order_ok ? "✓" : "✕"} min order</span></div>${steps}
-    <div class="minis">${b.items.filter((x) => x.qty).map((x, i) => `<div class="mini" style="animation-delay:${Math.min(i, 9) * .04}s">${x.image ? `<img src="${esc(x.image)}" alt="">` : ""}<div class="n">${esc(x.name.split(",")[0])}</div><div class="p">${ft(x.line_total_ft)}<span style="color:var(--mut)">${x.qty}×</span></div></div>`).join("")}</div>
+    <div class="minis">${b.items.map((x, i) => [x, i]).filter(([x]) => x.qty).map(([x, i], k) => miniHTML(x, i, Math.min(k, 9) * .04)).join("")}</div>
     ${S.step === 3 ? `<button class="cta" id="pr" style="margin-top:auto">See receipt →</button>` : ""}`;
   $("#pr", el)?.addEventListener("click", showReceipt);
 }
+const miniPrice = (x) => `${ft(x.line_total_ft)}<span style="color:var(--mut)">${x.qty}×</span>`;
+const miniHTML = (x, i, delay) => `<div class="mini" data-i="${i}" style="animation-delay:${delay}s">${x.image ? `<img src="${esc(x.image)}" alt="">` : ""}<div class="n">${esc(x.name.split(",")[0])}</div><div class="p">${miniPrice(x)}</div></div>`;
 
 /* ───────────── My Bags ───────────── */
 const BANDS = [["var(--farm)", "var(--lgreen)"], ["var(--chilli)", "var(--light)"], ["var(--lettuce)", "var(--light)"], ["var(--lgreen)", "var(--farm)"], ["var(--lemon)", "var(--chilli)"], ["var(--pumpkin)", "var(--chilli)"]];

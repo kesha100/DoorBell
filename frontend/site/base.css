@@ -57,7 +57,7 @@ body{min-height:100vh;font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;col
 .composer .ph{flex:1;color:#9a978d;font-size:15px}
 .panel{position:absolute;right:0;top:72px;bottom:0;width:400px;background:#fff;border-left:1px solid var(--line);padding:22px 26px;display:flex;flex-direction:column;gap:14px;z-index:2}
 .ph{display:flex;justify-content:space-between;align-items:flex-start}.ph h3{font-size:22px;font-weight:800;letter-spacing:-.03em}.ph .big{font-size:30px;font-weight:800;letter-spacing:-.04em;text-align:right;line-height:1}.ph .of{font-size:12.5px;color:var(--mut);text-align:right;margin-top:4px}
-.bar{height:10px;border-radius:9px;background:var(--tile);overflow:hidden}.bar i{display:block;height:100%;background:var(--lettuce);border-radius:9px}
+.bar{height:10px;border-radius:9px;background:var(--tile);overflow:hidden}.bar i{display:block;height:100%;background:var(--lettuce);border-radius:9px;transition:width .3s ease,background-color .3s}
 .prow2{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}.prow2 b{color:var(--lettuce)}
 .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;font-size:11.5px;font-weight:700;color:#aaa79d;text-align:center}.steps div i{display:block;height:5px;border-radius:3px;background:var(--tile);margin-bottom:5px}.steps .on{color:var(--ink)}.steps .on i{background:var(--farm)}
 .cta{background:var(--farm);color:#fff;border-radius:16px;padding:16px;text-align:center;font-weight:800;font-size:16px}
