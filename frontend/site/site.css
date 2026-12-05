@@ -78,3 +78,31 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 @media (max-width:1100px){.conv .main{margin-right:0}.conv .panel{position:relative;width:auto;padding-top:20px}.conv .composer{right:20px;left:20px}
   .gal{grid-template-columns:repeat(2,210px)}.meals{grid-template-columns:repeat(2,minmax(0,1fr))}.accp,.bagsp .mbg{grid-template-columns:1fr}.hero h1{font-size:46px}.ask{width:auto;margin:24px 16px 0}.bg{display:none}}
 .prog{max-height:240px;overflow:auto}
+
+.more-h{display:none!important}
+.loadmore{align-self:center;margin-left:44px;font-weight:800;font-size:14px;padding:11px 20px;border-radius:99px;background:#fff;border:1.5px dashed var(--farm);color:var(--farm);animation:in .4s both;display:block}
+.loadmore:hover{background:var(--light)}
+.pt .loadmore{margin:10px auto}
+/* receipt page */
+.rpage{position:fixed;inset:0;z-index:40;overflow:auto;padding:90px 48px 60px;background-color:#FAF9F5;background-image:linear-gradient(#ECEAE2 1px,transparent 1px),linear-gradient(90deg,#ECEAE2 1px,transparent 1px);background-size:22px 22px;animation:pageup .45s cubic-bezier(.2,1,.3,1) both}
+.rpage.bye{animation:pagedown .35s ease forwards}
+@keyframes pageup{from{opacity:0;transform:translateY(60px)}}@keyframes pagedown{to{opacity:0;transform:translateY(60px)}}
+.rtop{max-width:1000px;margin:0 auto 22px;display:flex;gap:22px;align-items:center}.rtop h1{font-size:44px;font-weight:800;letter-spacing:-.045em;line-height:1}.rtop p{color:var(--mut);margin-top:6px}.rtop .ghost{padding:12px 18px;flex:none}
+.rpage .rw{max-width:1000px;margin:0 auto;grid-template-columns:520px 1fr;gap:28px}
+.rpage .rc{font-size:13.5px;padding:28px 30px 34px}.rpage .rc .l{animation:in .3s both}
+.rpage .pb{position:sticky;top:0}
+/* my bags flip card */
+.flipw{perspective:1800px;min-height:640px}
+.flip{position:relative;height:640px;transform-style:preserve-3d;animation:liftflip 1.2s cubic-bezier(.3,.7,.3,1) forwards}
+@keyframes liftflip{0%{transform:translate(-80px,80px) rotate(-4deg) scale(.85)}35%{transform:translateY(-36px) rotate(0) scale(1.03)}55%{transform:translateY(-36px) rotateY(0) scale(1.03)}100%{transform:translateY(0) rotateY(180deg) scale(1)}}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:26px;padding:22px;display:flex;flex-direction:column;box-shadow:0 30px 60px rgba(30,30,20,.25)}
+.face h3{font-size:28px;font-weight:800;letter-spacing:-.035em;line-height:1.05}.face .s{font-size:13px;opacity:.85;margin:4px 0 12px}
+.front .fbig{font-size:64px;font-weight:800;letter-spacing:-.05em;margin-top:auto}
+.back{transform:rotateY(180deg)}
+.ftab{margin:0 0 12px;align-self:flex-start;background:rgba(255,255,255,.15);border:0}.ftab b{color:#fff;cursor:pointer}.ftab b.on{background:#fff;color:var(--ink)}
+.fbody{flex:1;overflow:auto;min-height:0}
+.fm{display:grid;grid-template-columns:52px 44px 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.2);font-size:14px;animation:in .35s both}.fm b{font-size:11.5px;opacity:.75}
+.fp svg{width:48px;height:48px;display:block}
+.frc{background:#fff;color:var(--ink);border-radius:14px;padding:14px 16px;font-family:"IBM Plex Mono",monospace;font-size:12px}.frc .l{display:flex;justify-content:space-between;line-height:1.75}.frc .hr{border-top:1.5px dashed #bbb;margin:8px 0}.frc .tot{font-weight:600;font-size:14px}
+.face .bt{display:flex;gap:8px;margin-top:12px}.face .bt div{flex:1;text-align:center;padding:12px;border-radius:14px;font-weight:800;font-size:14px}
+.band.sel{transform:translateX(26px) translateY(-6px)!important;box-shadow:0 0 0 4px var(--ink),0 18px 30px rgba(0,0,0,.2)}

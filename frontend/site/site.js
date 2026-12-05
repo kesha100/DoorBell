@@ -118,7 +118,7 @@ async function send(text, label) {
 }
 function mealsHTML() {
   return S.plan.days.map((d, i) => { const c = COLORS[i % 7], off = S.off?.has(d.day);
-    return `<div class="meal ${DARK.has(c) ? "dark" : ""} ${off ? "off" : ""}" data-day="${esc(d.day)}" style="background:${c};animation-delay:${i * .06}s"><button class="sw">↻ swap</button><button class="tk">✓</button>
+    return `<div class="meal ${DARK.has(c) ? "dark" : ""} ${off ? "off" : ""} ${i >= 4 && !S.allMeals ? "more-h" : ""}" data-day="${esc(d.day)}" style="background:${c};animation-delay:${i * .06}s"><button class="sw">↻ swap</button><button class="tk">✓</button>
       <div class="pl">${plate(plateFor(d.meal, i))}</div><div class="d">${esc(d.day).toUpperCase()}</div><div class="n">${esc(d.meal)}</div>
       <div class="m">${d.servings} servings · ${ft(d.price_per_portion_ft)}/portion · ${d.cook_minutes} min</div></div>`; }).join("");
 }
@@ -128,6 +128,8 @@ function showMeals() {
   add(ai(`Here are <b>${S.plan.days.length} meals</b> for about <b>${ft(est)}</b> in ingredients. Untick any you don't want, or swap one.`));
   const g = add(`<div class="meals" id="meals">${mealsHTML()}</div>`);
   bindMeals(g);
+  if (S.plan.days.length > 4 && !S.allMeals) { const lm = add(`<button class="loadmore">Load more meals (+${S.plan.days.length - 4})</button>`);
+    lm.addEventListener("click", () => { S.allMeals = true; g.querySelectorAll(".more-h").forEach((m, i) => { m.classList.remove("more-h"); m.style.animationDelay = i * .08 + "s"; }); lm.remove(); }); }
   chips(["Looks good, show products →", "Make it cheaper", "More vegetarian"], (c) => c.startsWith("Looks") ? showProducts() : tweak(c));
   panel();
 }
@@ -156,13 +158,14 @@ async function showProducts() {
   const b = S.basket;
   add(ai(`Here's exactly what goes into your Wolt cart: <b>${b.items.length} products, ${ft(b.total_ft)}</b>. Change any amount, the total updates live.`));
   (b.notices || []).forEach((n) => add(`<div class="notice">${esc(n)}</div>`));
-  const t = add(`<div class="pt"><div class="pr h"><span></span><span>PRODUCT</span><span>AMOUNT</span><span>QTY</span><span style="text-align:right">PRICE</span></div>${b.items.map((x, i) => rowHTML(x, i)).join("")}</div>`);
+  const t = add(`<div class="pt"><div class="pr h"><span></span><span>PRODUCT</span><span>AMOUNT</span><span>QTY</span><span style="text-align:right">PRICE</span></div>${b.items.map((x, i) => rowHTML(x, i)).join("")}${b.items.length > 8 ? `<button class="loadmore" id="lmp" style="margin:10px auto">Show all ${b.items.length} products (+${b.items.length - 8})</button>` : ""}</div>`);
+  t.querySelector("#lmp")?.addEventListener("click", (e) => { e.stopPropagation(); S.allProd = true; t.querySelectorAll(".more-h").forEach((r) => r.classList.remove("more-h")); e.target.remove(); });
   t.addEventListener("click", (e) => { const s = e.target.closest("[data-d]"); if (!s) return; const i = +s.closest(".pr").dataset.i, it = S.basket.items[i];
     it.qty = Math.max(0, it.qty + +s.dataset.d); it.line_total_ft = it.qty * it.price_ft; s.closest(".pr").outerHTML = rowHTML(it, i); recalc(); });
   chips(["See receipt →", "Remove leftovers", "Add drinks & snacks"], (c) => c.startsWith("See") ? showReceipt() : (add(me(c)), typing(500).then(() => add(ai("Noted. In the full version I'll redo the basket for that; for now adjust amounts with + and −.")))));
   panel(true);
 }
-const rowHTML = (x, i) => `<div class="pr ${x.qty ? "" : "gone"}" data-i="${i}" style="animation-delay:${Math.min(i, 12) * .03}s">${x.image ? `<img src="${esc(x.image)}" alt="">` : "<span></span>"}<div><div class="nm">${esc(x.name.split(",")[0])}</div><div class="for">${x.ingredient ? "for " + esc(x.ingredient) : ""}</div></div>
+const rowHTML = (x, i) => `<div class="pr ${x.qty ? "" : "gone"} ${i >= 8 && !S.allProd ? "more-h" : ""}" data-i="${i}" style="animation-delay:${Math.min(i, 12) * .03}s">${x.image ? `<img src="${esc(x.image)}" alt="">` : "<span></span>"}<div><div class="nm">${esc(x.name.split(",")[0])}</div><div class="for">${x.ingredient ? "for " + esc(x.ingredient) : ""}</div></div>
   <div class="am"><b>${x.qty} × ${esc(x.name.split(",").slice(1).join(",").trim() || "pack")}</b></div><div><span class="stp"><i data-d="-1">−</i><span>${x.qty}</span><i data-d="1">+</i></span></div>
   <div class="lt">${ft(x.line_total_ft)}<span>${ft(x.price_ft)} each</span></div></div>`;
 function recalc() {
@@ -171,19 +174,28 @@ function recalc() {
   panel(true);
 }
 async function showReceipt() {
-  S.step = 4; const b = S.basket, items = b.items.filter((x) => x.qty), a = (user?.addresses || []).find((x) => x.default) || {};
-  add(me("See receipt →")); await typing(600);
-  add(ai("Here's your receipt. Press <b>Pay in Wolt</b> and my bot fills your Wolt cart with exactly these products, then sends you to Wolt to pay."));
-  const now = new Date();
-  const w = add(`<div class="rw"><div class="rc"><img src="${LOGO}" alt=""><div class="c"><b>DOORBELL</b><br>Wolt Market · Budapest<br>${now.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · ${now.toTimeString().slice(0, 5)} · ${S.profile?.people || 2} people</div><div class="hr"></div>
-      ${items.map((x) => `<div class="l"><span>${x.qty}× ${esc(x.name.split(",")[0].slice(0, 30).toLowerCase())}</span><span>${ft(x.line_total_ft)}</span></div>`).join("")}<div class="hr"></div>
-      <div class="l tot"><span>TOTAL</span><span>${ft(b.total_ft)}</span></div><div class="l"><span>budget · saved</span><span>${ft(b.budget_ft)} · ${ft(Math.max(0, b.saved_ft))}</span></div><div class="l"><span>delivery fee</span><span>shown in Wolt</span></div>
-      <div class="hr"></div><div class="c">deliver to: ${esc(a.line || "your default address")}</div></div>
-    <div class="pb"><button class="pay" id="pay">Pay in Wolt · ${ft(b.total_ft)} →</button><button class="ghost" id="edit">Edit basket</button><div id="prog"></div>
-      <div style="font-size:12.5px;color:var(--mut);text-align:center">🔒 You pay in Wolt. DoorBell never touches your money.</div></div></div>`);
-  $("#edit", w).addEventListener("click", () => document.querySelector(".pt")?.scrollIntoView({ behavior: "smooth" }));
-  $("#pay", w).addEventListener("click", () => pay(w, items, a));
-  panel(true);
+  S.step = 4; panel(true);
+  add(me("See receipt →")); await typing(500);
+  const m = add(ai(`Your receipt is ready: <b>${S.basket.items.filter((x) => x.qty).length} products, ${ft(S.basket.total_ft)}</b>. <button class="chip go" style="margin-left:6px">Open receipt →</button>`));
+  m.querySelector("button").addEventListener("click", openReceipt);
+  openReceipt();
+}
+function openReceipt() {
+  document.querySelector(".rpage")?.remove();
+  const b = S.basket, items = b.items.filter((x) => x.qty), a = (user?.addresses || []).find((x) => x.default) || {}, now = new Date();
+  const w = document.createElement("div"); w.className = "rpage";
+  w.innerHTML = `<div class="rtop"><button class="ghost" id="edit">← Edit basket</button><div><h1>Your receipt</h1><p>Check it once more. Pay in Wolt and my bot fills your Wolt cart with exactly these products.</p></div></div>
+    <div class="rw"><div class="rc"><img src="${LOGO}" alt=""><div class="c"><b>DOORBELL</b><br>Wolt Market · Budapest<br>${now.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · ${now.toTimeString().slice(0, 5)} · ${S.profile?.people || 2} people<br>${esc(S.title)}</div><div class="hr"></div>
+      ${items.map((x, i) => `<div class="l" style="animation-delay:${.3 + i * .03}s"><span>${x.qty}× ${esc(x.name.split(",")[0].slice(0, 34).toLowerCase())}</span><span>${ft(x.line_total_ft)}</span></div>`).join("")}<div class="hr"></div>
+      <div class="l"><span>products (${items.length})</span><span>${ft(b.total_ft)}</span></div><div class="l"><span>delivery fee</span><span>shown in Wolt</span></div><div class="hr"></div>
+      <div class="l tot"><span>TOTAL</span><span>${ft(b.total_ft)}</span></div><div class="l"><span>budget</span><span>${ft(b.budget_ft)}</span></div><div class="l"><span>${b.saved_ft < 0 ? "over budget" : "saved"}</span><span>${ft(Math.abs(b.saved_ft))}</span></div>
+      <div class="hr"></div><div class="c">deliver to: ${esc(a.line || "your default address")}<br>${b.checks?.allergens_ok === false ? "✕" : "✓"} allergens checked · ${b.checks?.min_order_ok ? "✓" : "✕"} min order<br><br>thank you · köszönjük</div></div>
+    <div class="pb"><button class="pay" id="pay">Pay in Wolt · ${ft(b.total_ft)} →</button><button class="ghost" id="edit2">Edit basket</button><div id="prog"></div>
+      <div style="font-size:12.5px;color:var(--mut);text-align:center">🔒 You pay in Wolt. DoorBell never touches your money.</div></div></div>`;
+  document.body.append(w); document.body.style.overflow = "hidden";
+  const close = () => { w.classList.add("bye"); document.body.style.overflow = ""; setTimeout(() => w.remove(), 350); S.step = 3; panel(); document.querySelector(".pt")?.scrollIntoView({ behavior: "smooth" }); };
+  $("#edit", w).addEventListener("click", close); $("#edit2", w).addEventListener("click", close);
+  $("#pay", w).addEventListener("click", () => { $("#edit2", w).remove(); pay(w, items, a); });
 }
 async function pay(w, items, a) {
   const btn = $("#pay", w); btn.classList.add("busy"); btn.textContent = "Filling your Wolt cart…";
@@ -245,11 +257,15 @@ async function bagsView() {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div class="stat" style="animation-delay:.08s"><div class="k">Orders</div><div class="v">${mode === "monthly" ? sm.last_30_days.orders : 1}</div></div><div class="stat" style="animation-delay:.12s"><div class="k">Per meal</div><div class="v">${String(sm.avg_per_meal_ft)}<span style="font-size:22px"> Ft</span></div></div></div>
         <div class="stat" style="animation-delay:.16s"><div class="k">Last 6 weeks</div><div class="mbar">${sm.weeks.map((w, i) => `<div><i style="height:${w.spent_ft / maxW * 110}px;background:${COLORS[(i + 2) % 7]};animation-delay:${i * .07}s"></i>${fmtD(w.week_start)}</div>`).join("")}</div></div>
         <div class="stat" style="animation-delay:.2s"><div class="k">Saved vs budget, all time</div><div class="v" style="color:var(--lettuce)">${ft(sm.saved_total_ft)}</div></div></div>
-      <div class="det" style="background:${BANDS[sel % 6][0]};color:#fff"><h3>Weekly meal prep</h3><div class="s">${fmtD(e.week_start)}–${fmtD(e.week_end)} · ${e.meals.map((m) => esc(m.meal)).slice(0, 4).join(", ")}…</div>
-        ${e.items.slice(0, 9).map((x, i) => `<div class="gl" style="animation-delay:${i * .04}s">${x.image ? `<img src="${esc(x.image)}" alt="">` : "<span></span>"}<span class="nm">${esc(x.name.split(",")[0])}</span><span class="q">${x.qty}×</span><b>${ft(x.line_total_ft)}</b></div>`).join("")}
-        <div style="font-size:12.5px;font-weight:700;opacity:.85;padding:8px 0">${e.items.length > 9 ? `+ ${e.items.length - 9} more` : ""}</div>
-        <div style="display:flex;justify-content:space-between;font-weight:800;font-size:18px;margin:4px 0 12px"><span>Total</span><span>${ft(e.total_ft)}</span></div>
-        <div class="bt"><div style="background:rgba(255,255,255,.18);cursor:pointer" id="rep">Repeat order</div><div style="background:#fff;color:var(--ink);cursor:pointer" id="cp">Copy list</div></div></div></div>`;
+      <div class="flipw"><div class="flip"><div class="face front" style="background:${BANDS[sel % 6][0]};color:${BANDS[sel % 6][1]}"><h3>Weekly meal prep</h3><div class="s">${fmtD(e.week_start)}–${fmtD(e.week_end)}</div><div class="fbig">${ft(e.total_ft)}</div><div class="s">${e.items.length} products · ${e.meals.length} meals</div></div>
+        <div class="face back" style="background:${BANDS[sel % 6][0]};color:#fff"><h3>Weekly meal prep</h3><div class="s">${fmtD(e.week_start)}–${fmtD(e.week_end)} · ${e.items.length} products · ${ft(e.total_ft)}</div>
+          <span class="seg ftab"><b data-t="meals" class="on">Meals</b><b data-t="receipt">Receipt</b></span><div class="fbody" id="fbody"></div>
+          <div class="bt"><div style="background:rgba(255,255,255,.18);cursor:pointer" id="rep">Repeat order</div><div style="background:#fff;color:var(--ink);cursor:pointer" id="cp">Copy list</div></div></div></div></div></div>`;
+    const fb = (tab) => { $("#fbody").innerHTML = tab === "meals"
+        ? e.meals.map((m, i) => `<div class="fm" style="animation-delay:${i * .05}s"><span class="fp">${plate(plateFor(m.meal, i))}</span><b>${esc(m.day).toUpperCase()}</b><span>${esc(m.meal)}</span></div>`).join("")
+        : `<div class="frc">${e.items.map((x) => `<div class="l"><span>${x.qty}× ${esc(x.name.split(",")[0].slice(0, 26).toLowerCase())}</span><span>${ft(x.line_total_ft)}</span></div>`).join("")}<div class="hr"></div><div class="l tot"><span>TOTAL</span><span>${ft(e.total_ft)}</span></div><div class="l"><span>saved</span><span>${ft(e.saved_ft)}</span></div></div>`;
+      view.querySelectorAll(".ftab b").forEach((x) => x.classList.toggle("on", x.dataset.t === tab)); };
+    fb("meals"); view.querySelectorAll(".ftab b").forEach((x) => x.addEventListener("click", () => fb(x.dataset.t)));
     view.querySelectorAll(".band").forEach((b) => b.addEventListener("click", () => { sel = +b.dataset.i; draw(); }));
     view.querySelectorAll(".seg b").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.m; draw(); }));
     $("#cp").addEventListener("click", () => { navigator.clipboard?.writeText(e.items.map((x) => `${x.qty}× ${x.name} — ${ft(x.line_total_ft)}`).join("\n")).then(() => toast("List copied"), () => toast("Couldn't copy")); });
