@@ -1,51 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F6F1E4">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="DoorBell">
-  <title>DoorBell</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="assets/icon-192.png" type="image/png">
-  <link rel="apple-touch-icon" href="assets/icon-180.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <div class="app">
-    <main id="view"></main>
-
-    <nav class="dock" id="dock">
-      <a href="#/" data-tab="/" aria-label="Home">
-        <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>home</span></a>
-      <a href="#/plan" data-tab="/plan" aria-label="Plan">
-        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>plan</span></a>
-      <div class="notch"><button class="plus" id="plus" aria-label="Plan a new week">
-        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
-      <a href="#/basket" data-tab="/basket" aria-label="Basket">
-        <svg viewBox="0 0 24 24"><path d="M5 8h14l-1.5 12h-11z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>basket</span><b class="badge" id="badge" hidden></b></a>
-      <a href="#/profile" data-tab="/profile" aria-label="Profile">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>me</span></a>
-    </nav>
-  </div>
-
-  <div class="sheet" id="sheet" hidden>
-    <header class="sheet-head"><h3 class="serif">plan a new week</h3><button class="x" id="sheet-x" aria-label="Close">×</button></header>
-    <div class="chat" id="chat"></div>
-    <form class="composer" id="composer">
-      <input id="msg" autocomplete="off" placeholder="Type, e.g. budget 30 000, no fish">
-      <button class="pill dark" aria-label="Send">send</button>
-    </form>
-  </div>
-  <div class="toast" id="toast" hidden></div>
-
-  <script src="mock.js"></script>
-  <script src="api.js"></script>
-  <script src="app.js"></script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><title>DoorBell</title>
+<meta http-equiv="refresh" content="0; url=site/">
+<script>location.replace("site/" + location.search + location.hash);</script>
+</head><body><a href="site/">Open DoorBell</a></body></html>
