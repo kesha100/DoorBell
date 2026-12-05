@@ -350,8 +350,15 @@ async function pay(w, items, a) {
   // A button, not an automatic window.open(): browsers block pop-ups that aren't a direct click (Brave did, silently)
   prog.insertAdjacentHTML("beforeend", `<div class="redir" style="margin-top:12px"><span class="ring">✓</span><span>Your cart is ready in the Wolt window the bot opened. Pay there, or:<br>
     <a class="cta" href="${esc(url)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:8px 14px;font-size:13.5px">Open Wolt to pay →</a></span></div>`);
-  if (st.skipped?.length)   // the catalog is a scrape: some products may have left Wolt since
-    prog.insertAdjacentHTML("beforeend", `<div class="notice" style="margin-top:10px">Not on Wolt right now, so not added: <b>${esc(st.skipped.join(", "))}</b>. Cart total ≈ <b>${ft(st.total_ft)}</b>. You can add a replacement in Wolt.</div>`);
+  // Our prices are a saved copy of Wolt's, so compare with what the bot read back from Wolt's cart, and say so plainly
+  const diffs = [...(st.skipped || []).map((n) => `${n}: not on Wolt right now, not added`), ...(st.changes || [])];
+  const off = st.receipt_total_ft != null && st.total_ft != null && Math.abs(st.total_ft - st.receipt_total_ft) >= 1;
+  if (diffs.length || off) {
+    prog.insertAdjacentHTML("beforeend", `<div class="wcheck warn"><b>Wolt's cart: ${ft(st.total_ft)}</b>${off ? ` (your receipt said ${ft(st.receipt_total_ft)})` : ""}. Wolt's price is what you pay.
+      ${diffs.length ? `<ul>${diffs.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}<span>Check the cart in Wolt before paying.</span></div>`);
+  } else if (st.receipt_total_ft != null) {
+    prog.insertAdjacentHTML("beforeend", `<div class="wcheck ok">Wolt's cart matches your receipt ✓ (${ft(st.total_ft)})</div>`);
+  }
 }
 
 /* right panel: steps, budget bar, filling bag, products */

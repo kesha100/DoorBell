@@ -126,6 +126,8 @@ class JobStatus(BaseModel):
     total_ft: int | None = None
     error: str | None = None
     skipped: list[str] = []         # products the bot couldn't add (no longer on Wolt); total_ft excludes them
+    receipt_total_ft: int | None = None     # what the receipt said; total_ft is Wolt's own cart total
+    changes: list[str] = []         # Wolt's cart vs the receipt: price changes, short quantities
 
 
 # ── account ──

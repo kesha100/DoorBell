@@ -83,21 +83,30 @@ def set_history_status(entry_id: str, status: str) -> None:
             conn().execute("UPDATE history SET doc=? WHERE id=?", (json.dumps(doc, ensure_ascii=False), entry_id))
 
 
-def drop_history_items(entry_id: str, product_ids: set[str]) -> None:
-    """Products the bot couldn't add (no longer on Wolt): take them out of the order and of the plan's shopping
-    list, so My Bags shows what was really ordered and "repeat" doesn't pick them again."""
-    if not product_ids:
-        return
+def apply_wolt_cart(entry_id: str, actual: dict[str, tuple[int, float, float]], dropped: set[str],
+                    total_ft: int) -> None:
+    """Save what really went into Wolt's cart, which is what the user pays: Wolt's quantities and prices
+    (actual: id -> (qty, unit, line)) and total; products no longer on Wolt (dropped) leave the order and the
+    plan's shopping list, so My Bags is right and "repeat" doesn't pick them again. The shopping list keeps the
+    ordered quantities: a quantity that fell short is the bot's problem, not the plan's."""
     with _lock, conn():
         row = conn().execute("SELECT doc FROM history WHERE id=?", (entry_id,)).fetchone()
         if not row:
             return
         doc = json.loads(row[0])
-        doc["items"] = [it for it in doc["items"] if it["product_id"] not in product_ids]
-        doc["total_ft"] = sum(it["line_total_ft"] or 0 for it in doc["items"])
-        doc["saved_ft"] = (doc.get("budget_ft") or 0) - doc["total_ft"]
-        if (doc.get("plan") or {}).get("shopping"):
-            doc["plan"]["shopping"] = [s for s in doc["plan"]["shopping"] if s.get("product_id") not in product_ids]
+        items = []
+        for it in doc["items"]:
+            if it["product_id"] in dropped:
+                continue
+            if it["product_id"] in actual:
+                qty, unit, line = actual[it["product_id"]]
+                it |= {"qty": qty, "price_ft": round(unit) or it["price_ft"], "line_total_ft": round(line)}
+            items.append(it)
+        doc["items"] = items
+        doc["total_ft"] = total_ft
+        doc["saved_ft"] = (doc.get("budget_ft") or 0) - total_ft
+        if dropped and (doc.get("plan") or {}).get("shopping"):
+            doc["plan"]["shopping"] = [s for s in doc["plan"]["shopping"] if s.get("product_id") not in dropped]
         conn().execute("UPDATE history SET doc=? WHERE id=?", (json.dumps(doc, ensure_ascii=False), entry_id))
 
 

@@ -12,6 +12,9 @@ Working steps (found 2026-12-05 on wolt.com/hu):
   Products drift out of our catalog scrape: a delisted item's URL redirects to the venue page
   (no "itemid-" in the URL, no product modal). Such items are skipped ("Skipping <name> [<id>]: ...")
   and the run continues; repeated ids are added once with a quantity (a,a,b -> 2x a, 1x b).
+  The quantity is read back from the add button's price (qty x unit price; fast + clicks can get lost)
+  and reported as "RESULT <id> qty= unit_ft= line_ft="; before opening the cart the bot reports
+  Wolt's own count and total as "CART units= total_ft=". bot_runner compares them with the receipt.
   Guests can fill the cart without logging in; login is only needed at checkout.
   If Wolt shows a login dialog instead, the script waits for YOU to log in in the
   browser window (it polls; it never types anything there).
@@ -132,8 +135,44 @@ def product_modal_ready(page, submit, timeout_s=10):
     return False
 
 
-def add_item(page, url, qty, login_wait, keep_cart=True):
-    """Add `qty` of one product. Returns False (and adds nothing) if the product isn't on Wolt any more."""
+HUF_RE = re.compile(r"(\d[\d\s  ]*(?:,\d+)?)\s*Ft")
+
+
+def huf(text):
+    """First forint amount in a Wolt label: "Hozzáadás 1 572,40 Ft" -> 1572.4 (None if there is none)."""
+    m = HUF_RE.search(text or "")
+    if not m:
+        return None
+    return float(re.sub(r"[\s  ]", "", m.group(1)).replace(",", "."))
+
+
+def set_quantity(page, submit, qty):
+    """Press + until the add button shows qty x the unit price. Fast clicks can get lost, so read it back.
+    Returns (quantity actually set, Wolt's unit price, label)."""
+    label = submit.inner_text().replace("\n", " ")
+    unit = huf(label)                            # with quantity 1 the button shows the unit price
+    inc = page.locator('[data-test-id="product-modal.quantity.increment"]').first
+    got, presses = 1, 0
+    while unit and got < qty and presses < qty + 3:
+        inc.click(); presses += 1
+        t0 = time.time()
+        while time.time() - t0 < 1.5:            # wait for the price on the button to follow
+            label = submit.inner_text().replace("\n", " ")
+            now = round((huf(label) or unit) / unit)
+            if now > got:
+                got = now
+                break
+            time.sleep(0.15)
+    if not unit:                                 # price unreadable: fall back to the old blind clicks
+        for _ in range(qty - 1):
+            inc.click()
+        label, got = submit.inner_text().replace("\n", " "), qty
+    return got, unit, label
+
+
+def add_item(page, url, qty, login_wait, keep_cart=True, pid=""):
+    """Add `qty` of one product. Returns False (and adds nothing) if the product isn't on Wolt any more.
+    Prints a machine-readable RESULT line with what really went in (quantity, Wolt's unit price)."""
     page.goto(url, wait_until="domcontentloaded")
     dismiss_cookie_banner(page)
     handle_saved_cart_prompt(page, keep_cart)
@@ -141,9 +180,7 @@ def add_item(page, url, qty, login_wait, keep_cart=True):
     submit = page.locator('[data-test-id="product-modal.submit"]').first
     if not product_modal_ready(page, submit):
         return False
-    for _ in range(qty - 1):
-        page.locator('[data-test-id="product-modal.quantity.increment"]').first.click()
-    label = submit.inner_text().replace("\n", " ")
+    got, unit, label = set_quantity(page, submit, qty)
     submit.click()
     time.sleep(2)
     if login_dialog_open(page):
@@ -152,8 +189,11 @@ def add_item(page, url, qty, login_wait, keep_cart=True):
         page.goto(url, wait_until="domcontentloaded")          # retry once after login
         submit = page.locator('[data-test-id="product-modal.submit"]').first
         submit.wait_for(state="visible", timeout=20000)
+        got, unit, label = set_quantity(page, submit, qty)
         submit.click(); time.sleep(2)
     print(f"  added: {label}  -> cart now: {cart_text(page)}", flush=True)
+    line = huf(label)
+    print(f"RESULT {pid} qty={got} unit_ft={unit or 0:g} line_ft={line or 0:g}", flush=True)
     return True
 
 
@@ -215,7 +255,8 @@ def main():
         for n, (it, qty) in enumerate(chosen):
             print(f"Adding {f'{qty}× ' if qty > 1 else ''}{it['name']}  ({it['price_ft']} Ft)...", flush=True)
             pause()
-            ok = add_item(page, it["url"], qty, a.login_wait, keep_cart=(n > 0 or not a.empty_first))  # "Nem" only on the 1st prompt
+            ok = add_item(page, it["url"], qty, a.login_wait, keep_cart=(n > 0 or not a.empty_first),  # "Nem" only on the 1st prompt
+                          pid=it["id"])
             if not ok:
                 skipped.append(it)
                 print(f"Skipping {it['name']} [{it['id']}]: not available on Wolt right now", flush=True)
@@ -226,6 +267,9 @@ def main():
             sys.exit(2)
 
         pause()
+        time.sleep(1.5)                          # let the cart button catch up with the last add
+        ct = cart_text(page)                     # "39 Rendelés megtekintése 27 488,20 Ft": Wolt's own count and total
+        print(f"CART units={cart_count(page)} total_ft={huf(ct) or 0:g}  ({ct})", flush=True)
         if a.demo:
             print("Opening the cart...", flush=True)
         visible_cart_button(page).click(timeout=10000)

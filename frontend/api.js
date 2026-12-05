@@ -47,8 +47,10 @@
  *   res  { lines: string[],                  // e.g. "Adding Mizo milk… ✓"
  *          done: boolean,
  *          checkout_url?: string,            // Wolt cart/venue link when done
- *          total_ft?: number,                // what is really in the cart (skipped products excluded)
- *          skipped?: string[] }              // products no longer on Wolt, so not added
+ *          total_ft?: number,                // Wolt's own cart total when done (what the user pays)
+ *          receipt_total_ft?: number,        // what the receipt said
+ *          skipped?: string[],               // products no longer on Wolt, so not added
+ *          changes?: string[] }              // Wolt's cart vs the receipt: price changes, short quantities
  *
  * ── optional account endpoints (mobile app; mocked in localStorage in demo mode) ──
  *
