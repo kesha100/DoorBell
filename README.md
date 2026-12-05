@@ -4,6 +4,7 @@ AI grocery autopilot: plans your week of meals within your budget, prices it wit
 
 ## Folder map
 
+
 | Folder | What's in it | Owner |
 |---|---|---|
 | `backend/` | API (FastAPI): meal plan, budget, Claude calls | Person 2 + Person 3 |
