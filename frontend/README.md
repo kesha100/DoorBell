@@ -1,5 +1,16 @@
 # DoorBell front end (Person 1)
 
+Three versions share one API client (`api.js`), one demo backend (`mock.js`) and the same saved progress:
+
+| Path | What |
+|---|---|
+| `frontend/` | **Phone app** (main): home with spending, my weeks, plan, basket, history & spending chart, profile with addresses. Logo in `assets/`. |
+| `frontend/web/` | **Desktop website** in the same style |
+| `frontend/legacy-mobile/` | The first, plain phone skeleton (kept for reference) |
+
+Phone app screens: **home** (hi + last-30-days spending + week cards + last orders) · **plan** (tap a day for its products, swap) · **+** (chat sheet; with a saved profile it just asks "same as usual?") · **basket** (tiles with − / + / ×, sticky total + checks + approve → progress → pay in Wolt) · **me** (name, email, phone, delivery addresses with a default, household, weekly/monthly budget, diet/allergy/cuisine chips, reminder) · **history** (6-week spent-vs-budget chart, averages, past weeks → detail → "repeat this week").
+In demo mode the profile and history are stored in the browser (`localStorage`) and 6 past weeks are generated from real Wolt products. "Reset demo data" in **me** starts over.
+
 A mobile-first web app that behaves like a phone app: you can add it to the home screen (PWA).
 It's plain HTML/CSS/JS, so there's no build step and no npm.
 

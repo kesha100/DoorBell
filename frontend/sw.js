@@ -1,6 +1,6 @@
 // Tiny service worker: network first (so edits show up immediately), cached copy when offline.
-const CACHE = "doorbell-v1";
-const SHELL = ["./", "index.html", "styles.css", "app.js", "api.js", "mock.js", "icon.svg", "manifest.json"];
+const CACHE = "doorbell-v2";
+const SHELL = ["./", "index.html", "styles.css", "app.js", "api.js", "mock.js", "manifest.json", "assets/logo.jpg", "assets/icon-192.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

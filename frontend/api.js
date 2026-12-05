@@ -9,7 +9,8 @@
  * ── API CONTRACT (backend must match this; all bodies are JSON) ─────────────────────────
  *
  * POST /chat
- *   req  { messages: [{ role: "user"|"assistant", content: string }] }
+ *   req  { messages: [{ role: "user"|"assistant", content: string }],
+ *          profile?: Profile }               // saved preferences: only ask what is missing/changed
  *   res  { reply: string,                 // next AI message (a follow-up question or summary)
  *          quick_replies?: string[],      // optional tap suggestions for the user
  *          profile?: Profile,             // fields understood so far
@@ -37,7 +38,7 @@
  *          notices: string[] }              // e.g. "Blocked: … contains nuts, swapped to …"
  *
  * POST /approve
- *   req  { basket }                          // the basket object from /basket
+ *   req  { basket, plan?, address? }         // basket from /basket (after user edits), the plan, delivery address line
  *   res  { job_id: string }                  // the bot starts filling the Wolt cart
  *
  * GET  /status/{job_id}
@@ -45,6 +46,23 @@
  *          done: boolean,
  *          checkout_url?: string,            // Wolt cart/venue link when done
  *          total_ft?: number }
+ *
+ * ── optional account endpoints (mobile app; mocked in localStorage in demo mode) ──
+ *
+ * GET  /profile   res  User
+ * PUT  /profile   req  { user: User }   res  User
+ *   User = { name, email, phone,
+ *            addresses: [{ id, label, line, note, default: bool }],     // default one is used for the Wolt order
+ *            prefs: Profile,                                            // what the chat/plan use
+ *            monthly_budget_ft, dislikes: string[], cuisines: string[],
+ *            wolt_connected: bool, notify: "Friday 18:00" }
+ *
+ * GET  /history   res  [ { id, week_start: "2026-11-24", week_end, meals: [{ day, meal }], plan: Plan,
+ *                          items: [basket items], total_ft, budget_ft, saved_ft, status: "delivered", address } ]  // newest first
+ *
+ * GET  /summary   res  { weeks: [{ week_start, spent_ft, budget_ft }],   // last 6, oldest first
+ *                        last_30_days: { spent_ft, orders, budget_ft },
+ *                        avg_per_meal_ft, saved_total_ft, orders_total }
  * ─────────────────────────────────────────────────────────────────────────────────────────
  */
 (function () {
@@ -69,11 +87,15 @@
   window.API = {
     MOCK,
     API_BASE,
-    chat: (messages) => call("POST", "/chat", { messages }),
+    chat: (messages, profile) => call("POST", "/chat", profile ? { messages, profile } : { messages }),
     plan: (profile) => call("POST", "/plan", { profile }),
     swap: (profile, plan, day) => call("POST", "/plan/swap", { profile, plan, day }),
     basket: (profile, plan) => call("POST", "/basket", { profile, plan }),
-    approve: (basket) => call("POST", "/approve", { basket }),
+    approve: (basket, plan, address) => call("POST", "/approve", { basket, plan, address }),
+    getProfile: () => call("GET", "/profile"),
+    saveProfile: (user) => call("PUT", "/profile", { user }),
+    history: () => call("GET", "/history"),
+    summary: () => call("GET", "/summary"),
     status: (jobId) => call("GET", `/status/${encodeURIComponent(jobId)}`),
     // Static Wolt catalogue (data/wolt_market_catalog.json), same in both modes. Used for browsing.
     catalog: () => window.Mock.loadCatalog(),

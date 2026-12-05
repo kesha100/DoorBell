@@ -57,12 +57,13 @@
       }
       if (lastQ) asked.push(lastQ[0]);
     }
-    p.diet = p.diet || "any";
     return p;
   }
 
-  function chat({ messages }) {
-    const profile = parseProfile(messages);
+  // body.profile (optional) = the saved preferences; the chat only asks for what is missing/changed
+  function chat({ messages, profile: saved }) {
+    const profile = Object.assign({}, saved || {}, parseProfile(messages));
+    profile.diet = profile.diet || "any";
     const missing = QUESTIONS.find(([k]) => profile[k] === undefined);
     if (missing) {
       const first = !messages.some((m) => m.role === "assistant");
@@ -73,7 +74,8 @@
         done: false,
       };
     }
-    return { reply: "Great, here's what I understood:", profile, done: true };
+    const fresh = !messages.some((m) => m.role === "user");
+    return { reply: fresh ? "Welcome back! Same as usual this week?" : "Great, here's what I understood:", profile, done: true };
   }
 
   // ── Plan ──
@@ -185,9 +187,9 @@
 
   // ── Cart filling job (the real one is the Playwright bot in bot/wolt_cart.py) ──
   const jobs = {};
-  function approve({ basket }) {
+  function approve({ basket, plan, address }) {
     const id = "job_" + Math.random().toString(36).slice(2, 8);
-    jobs[id] = { basket, started: Date.now() };
+    jobs[id] = { basket, plan, address, started: Date.now() };
     return { job_id: id };
   }
 
@@ -199,14 +201,76 @@
     const lines = ["Opening Wolt Market Lehel… ✓"];
     items.slice(0, Math.max(0, n - 1)).forEach((it) => lines.push(`Adding ${it.qty}× ${short(it.name)}… ✓`));
     const done = n >= items.length + 2;
+    if (done && !job.saved) { job.saved = true; addHistory(job); }
     if (n > items.length) lines.push("Checking the cart total… ✓");
     return { lines, done, total_ft: job.basket.total_ft,
              checkout_url: done ? "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel" : undefined };
   }
   const short = (s) => s.split(",")[0];
 
+  // ── Profile, history, summary (stored in this browser's localStorage in demo mode) ──
+  const UKEY = "doorbell_mock_user_v1", HKEY = "doorbell_mock_history_v1";
+  const DEMO_USER = {
+    name: "Anna", email: "anna@example.com", phone: "",
+    addresses: [{ id: "a1", label: "Home", line: "Lehel utca 1, 1134 Budapest", note: "3rd floor, door 12", default: true }],
+    prefs: { people: 2, budget_ft: 25000, meals: ["dinner"], allergies: [], diet: "any", likes: ["chicken", "hungarian"], cook_minutes: 30 },
+    monthly_budget_ft: 100000, dislikes: ["mushrooms"], cuisines: ["Hungarian", "Italian"],
+    wolt_connected: true, notify: "Friday 18:00",
+  };
+  const getUser = () => JSON.parse(localStorage.getItem(UKEY) || "null") || DEMO_USER;
+  function putUser({ user }) { localStorage.setItem(UKEY, JSON.stringify(user)); return user; }
+
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const mondayOf = (d) => addDays(d, -((d.getDay() + 6) % 7));
+
+  async function loadHistory() {
+    const saved = JSON.parse(localStorage.getItem(HKEY) || "null");
+    if (saved) return saved;
+    const pool = [...MEALS, ...ALT_MEALS], h = [];
+    const thisMonday = mondayOf(new Date());
+    for (let w = 6; w >= 1; w--) {
+      const start = addDays(thisMonday, -7 * w);
+      const p = { days: DAYS.map((d, i) => mk(pool[(i + w * 3) % pool.length], d, 2)) };
+      const b = await basket({ profile: { budget_ft: 25000 }, plan: p });
+      h.unshift(entry(start, p, b.items, 25000, DEMO_USER.addresses[0].line));
+    }
+    localStorage.setItem(HKEY, JSON.stringify(h));
+    return h;
+  }
+  function entry(start, p, items, budget, address) {
+    const total = items.reduce((s, i) => s + i.line_total_ft, 0);
+    return { id: "wk_" + iso(start) + "_" + Math.random().toString(36).slice(2, 5), week_start: iso(start), week_end: iso(addDays(start, 6)),
+      meals: (p?.days || []).map((d) => ({ day: d.day, meal: d.meal })), plan: p,
+      items: items.map(({ product_id, name, qty, price_ft, line_total_ft, image, url }) => ({ product_id, name, qty, price_ft, line_total_ft, image, url })),
+      total_ft: total, budget_ft: budget, saved_ft: Math.max(0, budget - total), status: "delivered", address };
+  }
+  async function addHistory(job) {
+    const h = await loadHistory();
+    h.unshift(entry(mondayOf(new Date()), job.plan, job.basket.items, job.basket.budget_ft || 25000, job.address));
+    localStorage.setItem(HKEY, JSON.stringify(h));
+  }
+  async function summary() {
+    const h = await loadHistory();
+    const last6 = h.slice(0, 6).reverse();
+    const cutoff = iso(addDays(new Date(), -30));
+    const month = h.filter((e) => e.week_end >= cutoff);
+    const spent = (arr) => arr.reduce((s, e) => s + e.total_ft, 0);
+    const meals = h.reduce((s, e) => s + (e.meals.length || 7), 0);
+    return {
+      weeks: last6.map((e) => ({ week_start: e.week_start, spent_ft: e.total_ft, budget_ft: e.budget_ft })),
+      last_30_days: { spent_ft: spent(month), orders: month.length, budget_ft: getUser().monthly_budget_ft || 100000 },
+      avg_per_meal_ft: meals ? Math.round(spent(h) / meals) : 0,
+      saved_total_ft: h.reduce((s, e) => s + e.saved_ft, 0),
+      orders_total: h.length,
+    };
+  }
+
   async function handle(method, path, body) {
     await sleep(path.startsWith("/status") ? 120 : 450); // feel like a network
+    if (path === "/profile") return method === "PUT" ? putUser(body) : getUser();
+    if (path === "/history") return loadHistory();
+    if (path === "/summary") return summary();
     if (path === "/chat") return chat(body);
     if (path === "/plan") return plan(body);
     if (path === "/plan/swap") return swap(body);
