@@ -1,0 +1,28 @@
+"""Settings, read from the environment / the repo's .env file."""
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parents[2]          # .../DoorBell
+DATA = ROOT / "data"
+BOT_DIR = ROOT / "bot"
+load_dotenv(ROOT / ".env")
+
+CATALOG_PATH = Path(os.getenv("DOORBELL_CATALOG", DATA / "wolt_market_catalog.json"))
+DB_PATH = Path(os.getenv("DOORBELL_DB", ROOT / "backend" / "doorbell.db"))
+
+MODEL = os.getenv("DOORBELL_MODEL", "claude-opus-5-5")
+CHAT_EFFORT = os.getenv("DOORBELL_CHAT_EFFORT", "low")       # short interview turns: keep them fast
+PLAN_EFFORT = os.getenv("DOORBELL_PLAN_EFFORT", "medium")    # plan + budget math
+
+# "real" runs bot/wolt_cart.py (visible Chromium); "fake" simulates the job (tests, demos without a browser)
+BOT_MODE = os.getenv("DOORBELL_BOT", "real")
+BOT_KEEP_OPEN_S = int(os.getenv("DOORBELL_BOT_KEEP_OPEN", "120"))
+
+CORS_ORIGINS = [o.strip() for o in os.getenv("DOORBELL_CORS", "*").split(",") if o.strip()]
+
+MIN_ORDER_FT = 4500
+VENUE = "wolt-market-lehel"
+VENUE_URL = f"https://wolt.com/hu/hun/budapest/venue/{VENUE}"
+DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]

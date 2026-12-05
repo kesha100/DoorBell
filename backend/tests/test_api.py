@@ -1,0 +1,168 @@
+import time
+
+from backend.app import catalog, chat, config, llm, planner
+from backend.app.schemas import Profile
+
+PROFILE = {"budget_ft": 25000, "people": 2, "meals": ["dinner"], "allergies": [], "diet": "any",
+           "likes": ["chicken"], "cook_minutes": 30}
+
+
+def fake_day(day, meal="Chicken rice"):
+    return planner.LlmDay(day=day, meal=meal, servings=2, cook_minutes=30, price_per_portion_ft=500,
+                          ingredients=[planner.LlmIngredient(name="rice", qty=200, unit="g")])
+
+
+def fake_plan(ids, qty=1):
+    return planner.LlmPlan(days=[fake_day(d) for d in config.DAYS],
+                           shopping=[planner.LlmShopping(product_id=i, qty=qty, ingredient="rice") for i in ids],
+                           notes=["Reused rice all week."])
+
+
+def test_health_and_catalog(client):
+    r = client.get("/health").json()
+    assert r["ok"] and r["products"] == len(catalog.products()) == 287
+    assert all(p["category"] == "Zöldség" for p in client.get("/catalog", params={"category": "Zöldség"}).json())
+
+
+def test_catalog_prompt_is_stable():
+    assert catalog.prompt_text() == catalog.prompt_text()
+    assert catalog.prompt_text().count("\n") == sum(1 for p in catalog.products().values()
+                                                     if p["available"] and p["price_ft"])
+
+
+def test_chat_returning_user_skips_llm(client):
+    r = client.post("/chat", json={"messages": [], "profile": PROFILE}).json()
+    assert r["done"] is True and r["profile"]["budget_ft"] == 25000
+
+
+def test_chat_merges_profile_and_decides_done(client, monkeypatch):
+    def fake(**kw):
+        assert kw["output"] is chat.LlmTurn
+        assert kw["messages"][0]["role"] == "user"
+        return chat.LlmTurn(reply="How many people?", quick_replies=["1", "2"],
+                            profile=chat.LlmProfile(budget_ft=30000, people=None, meals=None, allergies=None,
+                                                    diet=None, likes=None, cook_minutes=None))
+    monkeypatch.setattr(llm, "parse", fake)
+    r = client.post("/chat", json={"messages": [{"role": "user", "content": "30k per week"}]}).json()
+    assert r["done"] is False and r["profile"]["budget_ft"] == 30000 and r["quick_replies"] == ["1", "2"]
+
+
+def test_plan_prices_from_catalog_and_drops_bad_ids(client, monkeypatch, cheap_ids):
+    ids = cheap_ids[10:16]
+    calls = []
+
+    def fake(**kw):
+        calls.append(kw)
+        return fake_plan(ids + ["not-a-real-id"], qty=2)
+    monkeypatch.setattr(llm, "parse", fake)
+
+    plan = client.post("/plan", json={"profile": PROFILE}).json()
+    assert len(calls) == 2                       # unknown id -> one repair round
+    assert "not in the catalog" in calls[1]["messages"][-1]["content"]
+    assert [d["day"] for d in plan["days"]] == config.DAYS
+    assert {s["product_id"] for s in plan["shopping"]} == set(ids)
+
+    b = client.post("/basket", json={"profile": PROFILE, "plan": plan}).json()
+    expected = sum(round(catalog.get(i)["price_ft"]) * 2 for i in ids)
+    assert b["total_ft"] == expected
+    assert b["checks"]["under_budget"] and b["saved_ft"] == 25000 - expected
+    # per-portion prices are rescaled so the week adds up to the basket
+    assert abs(sum(d["price_per_portion_ft"] * d["servings"] for d in plan["days"]) - expected) < 20
+
+
+def test_over_budget_triggers_repair(client, monkeypatch, cheap_ids):
+    expensive = max(catalog.products().values(), key=lambda p: p["price_ft"] if p["available"] else 0)
+    answers = [fake_plan([expensive["id"]], qty=100), fake_plan(cheap_ids[20:30])]
+    seen = []
+
+    def fake(**kw):
+        seen.append(kw["messages"][-1]["content"])
+        return answers.pop(0)
+    monkeypatch.setattr(llm, "parse", fake)
+    plan = client.post("/plan", json={"profile": PROFILE}).json()
+    assert "over the 25000 Ft budget" in seen[1]
+    assert {s["product_id"] for s in plan["shopping"]} == set(cheap_ids[20:30])
+
+
+def test_basket_flags_allergens(client):
+    nut = next(p for p in catalog.products().values() if "tej" in p["name"].lower().split())
+    plan = {"days": [], "shopping": [{"product_id": nut["id"], "qty": 1}]}
+    b = client.post("/basket", json={"profile": {**PROFILE, "allergies": ["lactose"]}, "plan": plan}).json()
+    assert b["checks"]["allergens_ok"] is False and any("lactose" in n for n in b["notices"])
+
+
+def test_swap_replaces_one_day(client, monkeypatch, cheap_ids):
+    plan = planner._to_plan([fake_day(d) for d in config.DAYS],
+                            [planner.LlmShopping(product_id=cheap_ids[30], qty=1, ingredient="rice")], [])
+    monkeypatch.setattr(llm, "parse", lambda **kw: planner.LlmSwap(
+        day=fake_day("Wed", "Lentil soup"),
+        shopping=[planner.LlmShopping(product_id=cheap_ids[31], qty=2, ingredient="lentils")], notes=[]))
+    r = client.post("/plan/swap", json={"profile": PROFILE, "plan": plan.model_dump(), "day": "Wed"}).json()
+    assert [d["meal"] for d in r["days"]].count("Lentil soup") == 1 and r["days"][2]["meal"] == "Lentil soup"
+    assert r["shopping"] == [{"product_id": cheap_ids[31], "qty": 2, "ingredient": "lentils"}]
+    assert client.post("/plan/swap", json={"profile": PROFILE, "plan": plan.model_dump(), "day": "Xyz"}).status_code == 400
+
+
+def test_llm_error_becomes_502(client, monkeypatch):
+    def boom(**kw):
+        raise llm.LLMError("Claude declined this request")
+    monkeypatch.setattr(llm, "parse", boom)
+    r = client.post("/plan", json={"profile": PROFILE})
+    assert r.status_code == 502 and "declined" in r.json()["detail"]
+
+
+def test_missing_credentials_become_502_not_500(client, monkeypatch):
+    """The SDK raises a bare TypeError when it finds no credentials; a 500 would also lose CORS headers."""
+    from types import SimpleNamespace
+    from backend.tests.conftest import REAL_PARSE
+
+    def no_auth(**kw):
+        raise TypeError('"Could not resolve authentication method. Expected one of api_key, auth_token..."')
+    stub = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(parse=no_auth)))
+    monkeypatch.setattr(llm, "client", lambda: stub)
+    monkeypatch.setattr(llm, "parse", REAL_PARSE)
+    r = client.post("/chat", json={"messages": [{"role": "user", "content": "hi"}]},
+                    headers={"Origin": "http://localhost:5500"})
+    assert r.status_code == 502 and "ANTHROPIC_API_KEY" in r.json()["detail"]
+    assert r.headers["access-control-allow-origin"] == "*"
+
+
+def test_approve_status_history_summary(client, cheap_ids):
+    plan = {"days": [], "shopping": [{"product_id": i, "qty": 2} for i in cheap_ids[40:43]]}
+    b = client.post("/basket", json={"profile": PROFILE, "plan": plan}).json()
+    job = client.post("/approve", json={"basket": b, "plan": plan, "address": "Lehel utca 1"}).json()["job_id"]
+    for _ in range(50):
+        s = client.get(f"/status/{job}").json()
+        if s["done"]:
+            break
+        time.sleep(0.1)
+    assert s["done"] and s["checkout_url"].endswith("wolt-market-lehel") and s["total_ft"] == b["total_ft"]
+    assert len(s["lines"]) == 3 + 2 and s["lines"][0].startswith("Opening")
+
+    h = client.get("/history").json()
+    assert len(h) == 1 and h[0]["status"] == "in_cart" and h[0]["total_ft"] == b["total_ft"]
+    summ = client.get("/summary").json()
+    assert summ["orders_total"] == 1 and summ["weeks"][0]["spent_ft"] == b["total_ft"]
+    assert client.get("/status/nope").status_code == 404
+
+
+def test_bot_command_repeats_ids_per_qty():
+    from backend.app import bot_runner
+    cmd = bot_runner._bot_command(["a", "a", "b"])
+    assert cmd[cmd.index("--ids") + 1] == "a,a,b" and cmd[2].endswith("wolt_cart.py")
+
+
+def test_profile_roundtrip(client):
+    u = client.get("/profile").json()
+    assert u["name"] == "Anna"
+    u["name"] = "Roni"
+    u["prefs"]["budget_ft"] = 40000
+    assert client.put("/profile", json={"user": u}).json()["prefs"]["budget_ft"] == 40000
+    assert client.get("/profile").json()["name"] == "Roni"
+
+
+def test_allergen_rules():
+    from backend.app import allergens
+    assert allergens.problems({"name": "Tisztított dióbél, 100 g"}, Profile(allergies=["nuts"])) == ["nuts"]
+    assert allergens.problems({"name": "Csirkemell filé", "category": "Hús, hal"}, Profile(diet="vegetarian"))
+    assert allergens.problems({"name": "Sárgarépa, 500 g"}, Profile(allergies=["nuts", "lactose"], diet="vegan")) == []

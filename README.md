@@ -21,6 +21,22 @@ playwright install chromium
 cp .env.example .env   # then put your ANTHROPIC_API_KEY in .env
 ```
 
+## Running the backend
+
+```bash
+uvicorn backend.app.main:app --reload            # from the repo root; API docs at http://localhost:8000/docs
+DOORBELL_BOT=fake uvicorn backend.app.main:app   # simulate the cart bot (no browser)
+pytest backend/tests                             # tests mock Claude, no API key needed
+```
+
+Then open the front end in live mode: `http://localhost:5500/frontend/?mock=0`.
+The endpoints follow the contract at the top of `frontend/api.js`. Claude (`claude-opus-5-5`) runs the preference chat and picks the meals and the exact Wolt products. Prices, budget, minimum-order and allergen checks are computed in code from `data/wolt_market_catalog.json`.
+The plan returned by `/plan` carries an extra `shopping` field (product ids and pack counts); send the plan back unchanged and `/basket` prices it without another Claude call.
+`/approve` runs `bot/wolt_cart.py` as a subprocess (a visible browser opens), and `/status/{job_id}` follows its output.
+Profile and order history are stored in SQLite (`backend/doorbell.db`, gitignored).
+
+Settings (env or `.env`): `ANTHROPIC_API_KEY`, `DOORBELL_MODEL`, `DOORBELL_CHAT_EFFORT` (default `low`), `DOORBELL_PLAN_EFFORT` (default `medium`), `DOORBELL_BOT` (`real`/`fake`), `DOORBELL_BOT_KEEP_OPEN` (seconds), `DOORBELL_CORS` (comma-separated origins, default `*`), `DOORBELL_DB`.
+
 ## Running the bot scripts
 
 The scripts work from any folder: paths are resolved from the script's own location.
