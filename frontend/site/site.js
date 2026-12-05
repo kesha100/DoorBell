@@ -170,7 +170,10 @@ async function tweak(c) {
 }
 async function showProducts() {
   add(me("Looks good, show products →")); await typing(900);
-  const plan = { days: S.plan.days.filter((d) => !S.off.has(d.day)) };
+  const days = S.plan.days.filter((d) => !S.off.has(d.day));
+  // plan.shopping = the products the planner picked for the whole week; with it /basket just prices them (instant).
+  // If meals were unticked those products no longer fit, so send only the days and the backend picks products for them.
+  const plan = days.length === S.plan.days.length && S.plan.shopping?.length ? { ...S.plan, days } : { days };
   try { S.basket = await API.basket(S.profile, plan); } catch (e) { return add(ai("I couldn't build the basket. Try again.")); }
   S.plan2 = plan; S.step = 3;
   const b = S.basket;
@@ -218,7 +221,9 @@ function openReceipt() {
 async function pay(w, items, a) {
   const btn = $("#pay", w); btn.classList.add("busy"); btn.textContent = "Filling your Wolt cart…";
   const prog = $("#prog", w); prog.innerHTML = `<div class="card"><b>Filling your Wolt cart…</b><ul class="prog" id="pl"></ul></div>`;
-  let job; try { job = await API.approve({ ...S.basket, items }, S.plan2, a.line); } catch (e) { btn.classList.remove("busy"); btn.textContent = "Try again"; return toast("The bot couldn't start"); }
+  // save the products actually ordered as the plan's shopping list, so "repeat" re-prices the same products
+  const plan = { ...S.plan2, shopping: items.filter((x) => x.qty).map((x) => ({ product_id: x.product_id, qty: x.qty, ingredient: x.ingredient })) };
+  let job; try { job = await API.approve({ ...S.basket, items }, plan, a.line); } catch (e) { btn.classList.remove("busy"); btn.textContent = "Try again"; return toast("The bot couldn't start"); }
   let st, shown = 0;
   do { st = await API.status(job.job_id); const ul = $("#pl", w); st.lines.slice(shown).forEach((l) => ul.insertAdjacentHTML("beforeend", `<li>${esc(l)}</li>`)); shown = st.lines.length; ul.lastElementChild?.scrollIntoView({ block: "nearest" }); if (!st.done) await sleep(350); } while (!st.done);
   S.step = 5; panel(true); confetti();
@@ -259,7 +264,17 @@ const BANDS = [["var(--farm)", "var(--lgreen)"], ["var(--chilli)", "var(--light)
 const fmtD = (s) => new Date(s + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 async function bagsView() {
   view.className = "pg bagsp"; view.innerHTML = `<div class="mbh"><div><h1 style="font-size:54px;font-weight:700;letter-spacing:-.045em;line-height:1">My Bags</h1><p>Manage your shopping lists and track your purchases</p></div></div>`;
-  const [h, sm] = await Promise.all([API.history(), API.summary()]);
+  let h, sm;
+  try { [h, sm] = await Promise.all([API.history(), API.summary()]); } catch (e) { h = null; }
+  if (!h?.length) {                                // nothing to show yet (or the server is down): no crash on h[0]
+    view.insertAdjacentHTML("beforeend", `<div class="card" style="max-width:460px;margin:40px auto;text-align:center;padding:28px">
+      <div style="width:150px;margin:0 auto 10px">${bag(0, -0.9)}</div>
+      <h3 style="margin:0 0 6px">${h ? "No bags yet" : "Couldn't load your bags"}</h3>
+      <p style="color:var(--mut);margin:0 0 18px">${h ? "Your orders show up here once DoorBell has filled a Wolt cart for you." : "Check that the DoorBell server is running, then try again."}</p>
+      <button class="cta" id="bstart">${h ? "Start an order →" : "Try again"}</button></div>`);
+    $("#bstart").addEventListener("click", () => (h ? (location.hash = "#chat") : bagsView()));
+    return;
+  }
   let mode = "monthly", sel = 0;
   const draw = () => {
     const spent = mode === "monthly" ? sm.last_30_days.spent_ft : (sm.weeks.at(-1)?.spent_ft || 0);
