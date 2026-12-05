@@ -303,6 +303,41 @@ def test_bot_command_repeats_ids_per_qty():
     assert cmd[cmd.index("--ids") + 1] == "a,a,b" and cmd[2].endswith("wolt_cart.py")
 
 
+def test_bot_groups_quantities():
+    import sys
+    sys.path.insert(0, str(config.BOT_DIR))
+    import wolt_cart
+    assert wolt_cart.group_ids(["a", "a", "b", "a"]) == [("a", 3), ("b", 1)]     # one page visit per product
+
+
+def test_bot_skips_products_gone_from_wolt(client, cheap_ids):
+    """A delisted product no longer fails the run: it is skipped, the total and the saved order exclude it."""
+    from backend.app import bot_runner, db
+    keep, gone = cheap_ids[50], cheap_ids[51]
+    plan = {"days": [], "shopping": [{"product_id": keep, "qty": 2}, {"product_id": gone, "qty": 1}]}
+    b = client.post("/basket", json={"profile": PROFILE, "plan": plan}).json()
+    by_id = {it["product_id"]: it for it in b["items"]}
+    job = bot_runner.Job(id="job_skiptest", total_ft=b["total_ft"], product_ids=[keep, keep, gone], items=by_id)
+    db.add_history(job.id, b, plan, "Lehel utca 1", status="filling")
+    gone_name = by_id[gone]["name"]
+    out = ["cart at start: (no cart button)",
+           f"Adding 2× {by_id[keep]['name']}  (1 Ft)...", "  added: Hozzáadás  -> cart now: 2",
+           f"Adding {gone_name}  (1 Ft)...", f"Skipping {gone_name} [{gone}]: not available on Wolt right now",
+           "Skipped: 1", "Cart opened, screenshot -> x.png. STOPPING here (no checkout, no payment)."]
+    job.proc = type("P", (), {"stdout": iter(l + "\n" for l in out), "wait": lambda self: 0})()
+    bot_runner._follow(job)
+
+    bot_runner.JOBS[job.id] = job
+    s = bot_runner.status(job.id)
+    assert s["done"] and s["error"] is None
+    assert s["skipped"] == [gone_name.split(",")[0]]
+    assert s["total_ft"] == b["total_ft"] - by_id[gone]["line_total_ft"]
+    assert any("not on Wolt right now, skipped" in l for l in s["lines"]) and s["lines"][-1].startswith("Checking")
+    h = next(e for e in db.history() if e["id"] == job.id)
+    assert [it["product_id"] for it in h["items"]] == [keep] and h["total_ft"] == s["total_ft"]
+    assert [x["product_id"] for x in h["plan"]["shopping"]] == [keep] and h["status"] == "in_cart"
+
+
 def test_profile_roundtrip(client):
     u = client.get("/profile").json()
     assert u["name"] == "Anna"

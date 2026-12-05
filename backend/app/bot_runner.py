@@ -24,12 +24,15 @@ class Job:
     error: str | None = None
     proc: subprocess.Popen | None = None
     log: list[str] = field(default_factory=list)          # raw bot output, for debugging
+    items: dict[str, dict] = field(default_factory=dict)  # basket items by product id
+    skipped: list[str] = field(default_factory=list)      # product ids the bot couldn't add (not on Wolt)
 
 
 JOBS: dict[str, Job] = {}
 
 ADDING = re.compile(r"^Adding (.+?)\s+\(([\d.]+) Ft\)\.\.\.")
 ADDED = re.compile(r"^\s*added: ")
+SKIPPING = re.compile(r"^Skipping (.+?) \[([^\]]+)\]: ")
 
 
 def _short(name: str) -> str:
@@ -44,6 +47,9 @@ def _bot_command(ids: list[str]) -> list[str]:
 def _finish(job: Job, ok: bool, error: str | None = None) -> None:
     if job.done:
         return
+    if ok and job.skipped:          # the cart holds less than the basket: correct the total and the saved order
+        job.total_ft -= sum(int(job.items.get(i, {}).get("line_total_ft") or 0) for i in job.skipped)
+        db.drop_history_items(job.id, set(job.skipped))
     job.done = True
     job.error = error
     db.set_history_status(job.id, "in_cart" if ok else "failed")
@@ -62,6 +68,10 @@ def _follow(job: Job) -> None:
             pending = _short(m.group(1))
         elif ADDED.match(line) and pending:
             job.lines.append(f"Adding {pending}… ✓")
+            pending = None
+        elif m := SKIPPING.match(line):         # no longer on Wolt: the bot carries on without it
+            job.skipped.append(m.group(2))
+            job.lines.append(f"{_short(m.group(1))}: not on Wolt right now, skipped")
             pending = None
         elif "Wolt asks for login" in line:
             job.lines.append("Wolt asks you to log in: please log in in the browser window…")
@@ -89,7 +99,8 @@ def _simulate(job: Job, names: list[str]) -> None:
 def start(basket: dict, plan: dict | None, address: str | None) -> Job:
     items = basket["items"]
     ids = [it["product_id"] for it in items for _ in range(max(1, int(it["qty"])))]   # qty 3 -> id three times
-    job = Job(id="job_" + uuid.uuid4().hex[:10], total_ft=int(basket["total_ft"]), product_ids=ids)
+    job = Job(id="job_" + uuid.uuid4().hex[:10], total_ft=int(basket["total_ft"]), product_ids=ids,
+              items={it["product_id"]: it for it in items})
     JOBS[job.id] = job
     db.add_history(job.id, basket, plan, address, status="filling")
 
@@ -110,4 +121,5 @@ def status(job_id: str) -> dict | None:
         return None
     return {"lines": list(job.lines) or ["Starting the Wolt bot…"], "done": job.done,
             "checkout_url": config.VENUE_URL if job.done and not job.error else None,
-            "total_ft": job.total_ft, "error": job.error}
+            "total_ft": job.total_ft, "error": job.error,
+            "skipped": [_short(job.items.get(i, {}).get("name") or i) for i in job.skipped]}

@@ -9,6 +9,9 @@ Working steps (found 2026-12-05 on wolt.com/hu):
   3. Click "Hozzáadás <price>"  [data-test-id="product-modal.submit"]
   4. Cart button in header:     [data-test-id=cart-view-button]  ("<n> Rendelés megtekintése <total>")
   5. Click it -> cart drawer opens -> screenshot.
+  Products drift out of our catalog scrape: a delisted item's URL redirects to the venue page
+  (no "itemid-" in the URL, no product modal). Such items are skipped ("Skipping <name> [<id>]: ...")
+  and the run continues; repeated ids are added once with a quantity (a,a,b -> 2x a, 1x b).
   Guests can fill the cart without logging in; login is only needed at checkout.
   If Wolt shows a login dialog instead, the script waits for YOU to log in in the
   browser window (it polls; it never types anything there).
@@ -106,13 +109,38 @@ def cart_text(page):
     return b.first.inner_text().replace("\n", " ") if b.count() else "(no cart button)"
 
 
+def group_ids(ids):
+    """['a', 'a', 'b'] -> [('a', 2), ('b', 1)], first-seen order: one page visit per product."""
+    counts = {}
+    for i in ids:
+        counts[i] = counts.get(i, 0) + 1
+    return list(counts.items())
+
+
+def product_modal_ready(page, submit, timeout_s=10):
+    """True when the add button shows; False if the product is gone (redirect to the venue) or never loads."""
+    t0 = time.time()
+    while time.time() - t0 < timeout_s:
+        try:
+            if submit.is_visible():
+                return True
+        except Exception:
+            pass
+        if "itemid-" not in page.url:        # delisted: Wolt redirected to the venue page
+            return False
+        time.sleep(0.5)
+    return False
+
+
 def add_item(page, url, qty, login_wait, keep_cart=True):
+    """Add `qty` of one product. Returns False (and adds nothing) if the product isn't on Wolt any more."""
     page.goto(url, wait_until="domcontentloaded")
     dismiss_cookie_banner(page)
     handle_saved_cart_prompt(page, keep_cart)
     dismiss_cookie_banner(page, timeout=1000)
     submit = page.locator('[data-test-id="product-modal.submit"]').first
-    submit.wait_for(state="visible", timeout=20000)
+    if not product_modal_ready(page, submit):
+        return False
     for _ in range(qty - 1):
         page.locator('[data-test-id="product-modal.quantity.increment"]').first.click()
     label = submit.inner_text().replace("\n", " ")
@@ -126,6 +154,7 @@ def add_item(page, url, qty, login_wait, keep_cart=True):
         submit.wait_for(state="visible", timeout=20000)
         submit.click(); time.sleep(2)
     print(f"  added: {label}  -> cart now: {cart_text(page)}", flush=True)
+    return True
 
 
 def empty_cart(page):
@@ -154,10 +183,10 @@ def main():
 
     products = {p["id"]: p for p in json.load(open(a.catalog, encoding="utf-8"))["products"]}
     if a.ids:
-        chosen = [products[i] for i in a.ids.split(",")]
+        chosen = [(products[i], qty) for i, qty in group_ids(a.ids.split(","))]
     else:
         cheap = sorted((p for p in products.values() if p["available"] and p["price_ft"]), key=lambda p: p["price_ft"])
-        chosen = cheap[:2]
+        chosen = [(p, 1) for p in cheap[:2]]
 
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(PROFILE, headless=False, locale="hu-HU",
@@ -182,10 +211,19 @@ def main():
             except Exception as e:
                 print("  (could not empty the cart, continuing:", type(e).__name__, ")")
 
-        for n, it in enumerate(chosen):
-            print(f"Adding {it['name']}  ({it['price_ft']} Ft)...", flush=True)
+        skipped = []
+        for n, (it, qty) in enumerate(chosen):
+            print(f"Adding {f'{qty}× ' if qty > 1 else ''}{it['name']}  ({it['price_ft']} Ft)...", flush=True)
             pause()
-            add_item(page, it["url"], 1, a.login_wait, keep_cart=(n > 0 or not a.empty_first))  # "Nem" only on the 1st prompt
+            ok = add_item(page, it["url"], qty, a.login_wait, keep_cart=(n > 0 or not a.empty_first))  # "Nem" only on the 1st prompt
+            if not ok:
+                skipped.append(it)
+                print(f"Skipping {it['name']} [{it['id']}]: not available on Wolt right now", flush=True)
+        print(f"Skipped: {len(skipped)}", flush=True)
+        if len(skipped) == len(chosen):
+            print("None of the products could be added (not on Wolt right now). Stopping.", flush=True)
+            ctx.close()
+            sys.exit(2)
 
         pause()
         if a.demo:

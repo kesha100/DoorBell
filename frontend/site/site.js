@@ -350,6 +350,8 @@ async function pay(w, items, a) {
   // A button, not an automatic window.open(): browsers block pop-ups that aren't a direct click (Brave did, silently)
   prog.insertAdjacentHTML("beforeend", `<div class="redir" style="margin-top:12px"><span class="ring">✓</span><span>Your cart is ready in the Wolt window the bot opened. Pay there, or:<br>
     <a class="cta" href="${esc(url)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:8px 14px;font-size:13.5px">Open Wolt to pay →</a></span></div>`);
+  if (st.skipped?.length)   // the catalog is a scrape: some products may have left Wolt since
+    prog.insertAdjacentHTML("beforeend", `<div class="notice" style="margin-top:10px">Not on Wolt right now, so not added: <b>${esc(st.skipped.join(", "))}</b>. Cart total ≈ <b>${ft(st.total_ft)}</b>. You can add a replacement in Wolt.</div>`);
 }
 
 /* right panel: steps, budget bar, filling bag, products */
