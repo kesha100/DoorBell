@@ -27,7 +27,7 @@ Every week the same chore: *what do we eat, what do we need to buy, and can we a
 - Shopping list with the total cost and the cost per meal
 - Edit and regenerate the plan by chatting
 - Bot that adds the whole list to the Wolt cart
-- Price comparison with Auchan and Tesco (data already collected)
+- Auchan vs Wolt price comparison (Auchan's own site, same basket 17% cheaper); Tesco blocked bots
 
 **Mocked for the demo:** automatic weekly schedule, user's own Wolt login, checkout/payment, other shops.
 
