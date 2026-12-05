@@ -339,13 +339,26 @@ async function pay(w, items, a) {
     await sleep(350);
   }
   if (st.error) return fail("The bot stopped before the cart was full. Nothing was paid. Try again.");   // no fake success
-  S.step = 5; panel(true); confetti();
-  btn.textContent = "Cart ready ✓";
+  S.step = 5; panel(true);
+  if (API.MOCK) {          // demo: mock.js made those lines up; don't pretend a real cart exists
+    btn.textContent = "Demo finished";
+    prog.insertAdjacentHTML("beforeend", `<div class="notice" style="margin-top:12px"><b>Demo mode:</b> no bot ran and no Wolt cart was filled. To run the real bot, switch to <a href="?mock=0" style="font-weight:600;text-decoration:underline">live mode</a> (needs the backend).</div>`);
+    return;
+  }
+  confetti(); btn.textContent = "Cart ready ✓";
   const url = /^https:\/\/wolt\.com\//.test(st.checkout_url || "") ? st.checkout_url : "https://wolt.com/";   // only ever open Wolt
-  prog.insertAdjacentHTML("beforeend", `<div class="redir" style="margin-top:12px"><span class="ring go" id="cd">3</span><span>Redirecting you to Wolt to pay…<br><a href="${esc(url)}" target="_blank" rel="noopener" style="font-weight:600;font-size:12.5px;text-decoration:underline">or open Wolt now</a></span></div>`);
-  for (let n = 3; n > 0; n--) { $("#cd", w).textContent = n; await sleep(1000); }
-  $("#cd", w).textContent = "✓"; $("#cd", w).classList.remove("go");
-  window.open(url, "_blank", "noopener");
+  // A button, not an automatic window.open(): browsers block pop-ups that aren't a direct click (Brave did, silently)
+  prog.insertAdjacentHTML("beforeend", `<div class="redir" style="margin-top:12px"><span class="ring">✓</span><span>Your cart is ready in the Wolt window the bot opened. Pay there, or:<br>
+    <a class="cta" href="${esc(url)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:8px 14px;font-size:13.5px">Open Wolt to pay →</a></span></div>`);
+  // Our prices are a saved copy of Wolt's, so compare with what the bot read back from Wolt's cart, and say so plainly
+  const diffs = [...(st.skipped || []).map((n) => `${n}: not on Wolt right now, not added`), ...(st.changes || [])];
+  const off = st.receipt_total_ft != null && st.total_ft != null && Math.abs(st.total_ft - st.receipt_total_ft) >= 1;
+  if (diffs.length || off) {
+    prog.insertAdjacentHTML("beforeend", `<div class="wcheck warn"><b>Wolt's cart: ${ft(st.total_ft)}</b>${off ? ` (your receipt said ${ft(st.receipt_total_ft)})` : ""}. Wolt's price is what you pay.
+      ${diffs.length ? `<ul>${diffs.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}<span>Check the cart in Wolt before paying.</span></div>`);
+  } else if (st.receipt_total_ft != null) {
+    prog.insertAdjacentHTML("beforeend", `<div class="wcheck ok">Wolt's cart matches your receipt ✓ (${ft(st.total_ft)})</div>`);
+  }
 }
 
 /* right panel: steps, budget bar, filling bag, products */

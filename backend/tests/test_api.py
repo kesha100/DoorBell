@@ -301,6 +301,86 @@ def test_bot_command_repeats_ids_per_qty():
     from backend.app import bot_runner
     cmd = bot_runner._bot_command(["a", "a", "b"])
     assert cmd[cmd.index("--ids") + 1] == "a,a,b" and cmd[2].endswith("wolt_cart.py")
+    assert "--empty-first" in cmd           # the cart is exactly this order, not leftovers from earlier runs
+
+
+def test_bot_groups_quantities():
+    import sys
+    sys.path.insert(0, str(config.BOT_DIR))
+    import wolt_cart
+    assert wolt_cart.group_ids(["a", "a", "b", "a"]) == [("a", 3), ("b", 1)]     # one page visit per product
+
+
+def _run_fake_bot(job, out):
+    from backend.app import bot_runner
+    job.proc = type("P", (), {"stdout": iter(l + "\n" for l in out), "wait": lambda self: 0})()
+    bot_runner._follow(job)
+    bot_runner.JOBS[job.id] = job
+    return bot_runner.status(job.id)
+
+
+def test_bot_reports_what_wolt_really_has(client, cheap_ids):
+    """Wolt's cart vs the receipt: a product gone from Wolt is skipped, a changed price and a short quantity are
+    flagged, Wolt's own total is reported and saved (that is what the user pays)."""
+    from backend.app import bot_runner, db
+    same, cheaper, short, gone = cheap_ids[50:54]
+    plan = {"days": [], "shopping": [{"product_id": same, "qty": 1}, {"product_id": cheaper, "qty": 2},
+                                     {"product_id": short, "qty": 7}, {"product_id": gone, "qty": 1}]}
+    b = client.post("/basket", json={"profile": PROFILE, "plan": plan}).json()
+    by_id = {it["product_id"]: it for it in b["items"]}
+    job = bot_runner.Job(id="job_wolttest", total_ft=b["total_ft"], product_ids=[], items=by_id,
+                         receipt_total_ft=b["total_ft"])
+    db.add_history(job.id, b, plan, "Lehel utca 1", status="filling")
+    p = {i: by_id[i]["price_ft"] for i in by_id}
+    new_unit = p[cheaper] - 100                                   # Wolt's price dropped since the scrape
+    lines = {same: (1, p[same]), cheaper: (2, new_unit), short: (5, p[short])}   # 2 tomatoes got lost
+    wolt_total = sum(q * u for q, u in lines.values())
+    out = ["cart at start: 0"]
+    for pid, (q, u) in lines.items():
+        out += [f"Adding {by_id[pid]['name']}  (1 Ft)...", "  added: Hozzáadás  -> cart now: 1",
+                f"RESULT {pid} qty={q} unit_ft={u} line_ft={q * u}"]
+    gone_name = by_id[gone]["name"]
+    out += [f"Adding {gone_name}  (1 Ft)...", f"Skipping {gone_name} [{gone}]: not available on Wolt right now",
+            "Skipped: 1", f"CART units=8 total_ft={wolt_total}  (8 Rendelés megtekintése)",
+            "Cart opened, screenshot -> x.png. STOPPING here (no checkout, no payment)."]
+    s = _run_fake_bot(job, out)
+
+    assert s["done"] and s["error"] is None
+    assert s["total_ft"] == round(wolt_total) and s["receipt_total_ft"] == b["total_ft"]
+    assert s["skipped"] == [gone_name.split(",")[0]]
+    name = lambda i: by_id[i]["name"].split(",")[0]
+    assert s["changes"] == [f"{name(cheaper)}: {bot_runner._ft(new_unit)} each on Wolt (list said {bot_runner._ft(p[cheaper])})",
+                            f"{name(short)}: 5 in the cart, 7 ordered"]
+    h = next(e for e in db.history() if e["id"] == job.id)
+    got = {it["product_id"]: (it["qty"], it["price_ft"], it["line_total_ft"]) for it in h["items"]}
+    assert got == {same: (1, p[same], p[same]), cheaper: (2, new_unit, 2 * new_unit), short: (5, p[short], 5 * p[short])}
+    assert h["total_ft"] == s["total_ft"] and h["status"] == "in_cart"
+    assert {x["product_id"] for x in h["plan"]["shopping"]} == {same, cheaper, short}   # gone left the shopping list
+
+
+def test_bot_cart_matches_receipt(client, cheap_ids):
+    from backend.app import bot_runner, db
+    pid = cheap_ids[55]
+    plan = {"days": [], "shopping": [{"product_id": pid, "qty": 2}]}
+    b = client.post("/basket", json={"profile": PROFILE, "plan": plan}).json()
+    it = b["items"][0]
+    job = bot_runner.Job(id="job_matchtest", total_ft=b["total_ft"], product_ids=[], items={pid: it},
+                         receipt_total_ft=b["total_ft"])
+    db.add_history(job.id, b, plan, None, status="filling")
+    s = _run_fake_bot(job, ["cart at start: 0", f"Adding 2× {it['name']}  (1 Ft)...", "  added: x",
+                            f"RESULT {pid} qty=2 unit_ft={it['price_ft']} line_ft={2 * it['price_ft']}",
+                            f"CART units=2 total_ft={b['total_ft']}  (2 …)", "Cart opened, screenshot -> x"])
+    assert s["changes"] == [] and s["skipped"] == [] and s["total_ft"] == s["receipt_total_ft"] == b["total_ft"]
+
+
+def test_huf_parses_wolt_labels():
+    import sys
+    sys.path.insert(0, str(config.BOT_DIR))
+    from wolt_cart import huf
+    assert huf("Hozzáadás 1 572,40 Ft") == 1572.4
+    assert huf("39 Rendelés megtekintése 27 488,20 Ft") == 27488.2
+    assert huf("Hozzáadás 2991,60 Ft 3324 Ft") == 2991.6          # discounted: the first price is the real one
+    assert huf("Rendelés frissítése 634 Ft") == 634 and huf("nincs ár") is None
 
 
 def test_profile_roundtrip(client):
