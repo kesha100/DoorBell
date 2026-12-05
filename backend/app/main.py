@@ -3,8 +3,10 @@
 Run from the repo root:  uvicorn backend.app.main:app --reload     (docs: http://localhost:8000/docs)"""
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
 
 from . import basket, bot_runner, catalog, chat, config, db, planner
 from .llm import LLMError
@@ -21,6 +23,26 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="DoorBell API", version="0.1.0", lifespan=lifespan)
+
+
+# The API has no login, so cross-site requests must be stopped on the server, not only by CORS:
+# browsers send some POSTs without a preflight ("simple" requests: no-cors fetch, HTML forms). Current FastAPI
+# already refuses non-JSON bodies with a 422, but we state the rule here instead of relying on that: requiring
+# application/json forces a preflight, which CORS refuses for other sites; the Origin check refuses them outright.
+@app.middleware("http")
+async def csrf_guard(request: Request, call_next):
+    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        origin = request.headers.get("origin")
+        if origin and "*" not in config.CORS_ORIGINS and origin not in config.CORS_ORIGINS:
+            return JSONResponse({"detail": "origin not allowed"}, status_code=403)
+        ctype = request.headers.get("content-type", "").split(";")[0].strip().lower()
+        if ctype != "application/json":
+            return JSONResponse({"detail": "Content-Type must be application/json"}, status_code=415)
+    return await call_next(request)
+
+
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.ALLOWED_HOSTS)   # DNS rebinding
+# added last = outermost, so even rejected responses carry CORS headers for the allowed frontend
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["GET", "POST", "PUT"],
                    allow_headers=["Content-Type"])
 

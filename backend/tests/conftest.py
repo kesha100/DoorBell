@@ -23,7 +23,7 @@ def isolated(tmp_path, monkeypatch):
 @pytest.fixture
 def client():
     from backend.app.main import app
-    with TestClient(app) as c:
+    with TestClient(app, base_url="http://localhost") as c:   # Host must pass TrustedHostMiddleware
         yield c
 
 

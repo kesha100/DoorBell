@@ -131,12 +131,34 @@ def test_cors_rejects_other_sites(client):
     pre = {"Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"}
     evil = client.options("/approve", headers={"Origin": "https://evil.example", **pre})
     assert "access-control-allow-origin" not in evil.headers
-    # an HTML <form> on another site can POST text/plain without a preflight: FastAPI must not parse it
-    form = client.post("/approve", content='{"basket": {}}', headers={"Content-Type": "text/plain",
-                                                                         "Origin": "https://evil.example"})
-    assert form.status_code == 422
     ok = client.options("/approve", headers={"Origin": "http://localhost:5500", **pre})
     assert ok.headers["access-control-allow-origin"] == "http://localhost:5500"
+
+
+def test_cross_site_simple_requests_are_refused(client, cheap_ids):
+    from backend.app import bot_runner
+    body = '{"basket": {"items": [{"product_id": "%s", "name": "x", "qty": 1, "price_ft": 1, "line_total_ft": 1, ' \
+           '"url": "u"}], "total_ft": 1, "budget_ft": 1, "saved_ft": 0, "checks": {"under_budget": true, ' \
+           '"allergens_ok": true, "min_order_ok": true}}}' % cheap_ids[0]
+    jobs_before = len(bot_runner.JOBS)
+    # no-cors fetch with a Blob body: no Content-Type, no Origin check by CORS, no preflight
+    assert client.post("/approve", content=body).status_code == 415
+    # HTML form / text/plain
+    assert client.post("/approve", content=body, headers={"Content-Type": "text/plain"}).status_code == 415
+    # foreign Origin, even with JSON
+    r = client.post("/approve", content=body, headers={"Content-Type": "application/json",
+                                                        "Origin": "https://evil.example"})
+    assert r.status_code == 403
+    assert len(bot_runner.JOBS) == jobs_before                     # the bot never started
+    # the real frontend still works
+    r = client.post("/approve", content=body, headers={"Content-Type": "application/json",
+                                                        "Origin": "http://localhost:5500"})
+    assert r.status_code == 200
+
+
+def test_dns_rebinding_host_refused(client):
+    assert client.get("/profile", headers={"Host": "attacker.example:8000"}).status_code == 400
+    assert client.get("/profile", headers={"Host": "127.0.0.1:8000"}).status_code == 200
 
 
 def test_approve_status_history_summary(client, cheap_ids):

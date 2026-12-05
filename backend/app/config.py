@@ -24,6 +24,8 @@ BOT_KEEP_OPEN_S = int(os.getenv("DOORBELL_BOT_KEEP_OPEN", "120"))
 # website you visit start the cart bot or spend Claude credits. Phone on Wi-Fi: add http://<laptop-ip>:5500.
 CORS_ORIGINS = [o.strip() for o in os.getenv(
     "DOORBELL_CORS", "http://localhost:5500,http://127.0.0.1:5500").split(",") if o.strip()]
+# Host header values the API answers to (blocks DNS rebinding). Phone demo: add the laptop's IP.
+ALLOWED_HOSTS = [h.strip() for h in os.getenv("DOORBELL_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 
 MIN_ORDER_FT = 4500
 VENUE = "wolt-market-lehel"
