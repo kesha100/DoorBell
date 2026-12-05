@@ -10,6 +10,10 @@ T = TypeVar("T", bound=BaseModel)
 _client: anthropic.Anthropic | None = None
 
 
+# Models that accept server-side refusal fallbacks. Haiku 5.5 has none: sending `fallbacks` to it is an error.
+FALLBACK_MODELS = {"claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"}
+
+
 class LLMError(RuntimeError):
     pass
 
@@ -25,6 +29,10 @@ def client() -> anthropic.Anthropic:
 def parse(*, system: list[dict] | str, messages: list[dict], output: type[T], effort: str,
           max_tokens: int = 16000) -> T:
     """Ask Claude for JSON that matches the Pydantic model `output` and return the validated object."""
+    extra = {}
+    if config.MODEL in FALLBACK_MODELS:
+        # if a safety classifier declines, the API retries on a fallback model in the same call
+        extra = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
     try:
         resp = client().beta.messages.parse(
             model=config.MODEL,
@@ -33,9 +41,7 @@ def parse(*, system: list[dict] | str, messages: list[dict], output: type[T], ef
             messages=messages,
             output_format=output,
             output_config={"effort": effort},
-            # if a safety classifier declines, the API retries on a fallback model in the same call
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
+            **extra,
         )
     except anthropic.AuthenticationError as e:
         raise LLMError("Claude API: no valid credentials (set ANTHROPIC_API_KEY in .env or run `ant auth login`)") from e
