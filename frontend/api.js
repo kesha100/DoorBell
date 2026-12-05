@@ -30,7 +30,8 @@
  *
  * POST /basket
  *   req  { profile: Profile, plan: Plan }
- *   res  { items: [{ product_id, name, qty, price_ft, line_total_ft, url }],
+ *   res  { items: [{ product_id, name, qty, price_ft, line_total_ft, url,
+ *                    image?, ingredient? }],   // optional: photo URL, plan ingredient it covers
  *          total_ft, budget_ft, saved_ft,
  *          checks: { under_budget: bool, allergens_ok: bool, min_order_ok: bool },
  *          notices: string[] }              // e.g. "Blocked: … contains nuts, swapped to …"
@@ -74,5 +75,7 @@
     basket: (profile, plan) => call("POST", "/basket", { profile, plan }),
     approve: (basket) => call("POST", "/approve", { basket }),
     status: (jobId) => call("GET", `/status/${encodeURIComponent(jobId)}`),
+    // Static Wolt catalogue (data/wolt_market_catalog.json), same in both modes. Used for browsing.
+    catalog: () => window.Mock.loadCatalog(),
   };
 })();

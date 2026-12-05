@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16a34a">
+  <title>DoorBell</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="web.css">
+</head>
+<body>
+  <div class="frame">
+    <div class="window" id="window">
+      <aside class="sidebar">
+        <a class="logo" href="#/"><img src="../icon.svg" alt=""><span>door<br>bell<i>:</i></span></a>
+        <nav id="nav"></nav>
+        <a class="contact" href="../" title="Phone version">phone app ↗</a>
+      </aside>
+      <main class="main" id="main"></main>
+      <aside class="panel" id="panel"></aside>
+    </div>
+
+    <div class="dock">
+      <div class="dock-left">
+        <button class="round" id="d-bell" title="Notifications" aria-label="Notifications">
+          <svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15L6 16zM10 20a2 2 0 0 0 4 0"/></svg></button>
+        <button class="round" id="d-settings" title="Data mode" aria-label="Settings">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+        <button class="round" id="d-browse" title="Browse Wolt Market" aria-label="Browse">
+          <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg></button>
+        <button class="round" id="d-plan" title="This week's plan" aria-label="Plan">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
+      </div>
+      <div class="notch"><button class="plus" id="d-new" title="Plan a new week" aria-label="Plan a new week">
+        <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></button></div>
+      <div class="dock-right">
+        <span class="me"><img src="../icon.svg" alt=""></span>
+        <span class="mode" id="mode"></span>
+        <a class="round small" href="../" title="Open the phone app" aria-label="Phone app">
+          <svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal" hidden>
+    <div class="sheet">
+      <div class="sheet-head"><h3>plan a new week</h3><button class="x" id="modal-x" aria-label="Close">×</button></div>
+      <div class="chat" id="chat"></div>
+      <form class="composer" id="composer">
+        <input id="msg" autocomplete="off" placeholder="e.g. 2 of us, 25 000 Ft a week, no nuts, we love chicken">
+        <button class="pill dark" aria-label="Send">send</button>
+      </form>
+    </div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="../mock.js"></script>
+  <script src="../api.js"></script>
+  <script src="web.js"></script>
+</body>
+</html>

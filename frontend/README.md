@@ -39,3 +39,15 @@ To use the real FastAPI backend, add parameters to the URL once (they're remembe
 The backend must allow CORS from the front end's origin (FastAPI `CORSMiddleware` with `allow_origins=["*"]` is fine for the hackathon).
 
 To start over, use the welcome screen's "Start over" button, or clear the site's storage.
+
+## Website version (desktop)
+
+`frontend/web/` is the desktop website: http://localhost:5500/frontend/web/
+It uses the same `api.js` and `mock.js` (same contract, same `?mock=0` switch) and shares its saved progress with the phone app.
+
+- **my weeks:** a dashboard of colourful week cards. The big **+** in the black dock starts a new week (the preferences chat opens in a pop-up).
+- **this week:** each day's dinner with its real Wolt products and a swap button, then the swaps that saved money.
+- **wolt market:** browse the catalogue by category or search it, and add extras to the basket.
+- **Right panel:** the basket total, budget bar, checks, item cards with × to remove, then "approve & fill wolt cart" → progress → "pay in wolt".
+
+Fonts come from Google Fonts (Instrument Serif + Manrope); offline it falls back to system fonts.

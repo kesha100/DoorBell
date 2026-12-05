@@ -3,7 +3,8 @@
  * Basket prices are real: products are looked up in ../data/wolt_market_catalog.json.
  */
 (function () {
-  const CATALOG_URL = "../data/wolt_market_catalog.json";
+  // resolved from this script's own location, so it works from frontend/ and frontend/web/
+  const CATALOG_URL = new URL("../data/wolt_market_catalog.json", document.currentScript.src).href;
   const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -165,7 +166,7 @@
       const p = spec && products.find((x) => spec[0].test(x.name) && x.available);
       if (!p) continue;
       const packs = Math.max(1, Math.ceil(qty / spec[1] - 0.05));
-      items.push({ product_id: p.id, name: p.name, qty: packs, price_ft: Math.round(p.price_ft),
+      items.push({ product_id: p.id, ingredient: name, name: p.name, qty: packs, price_ft: Math.round(p.price_ft),
                    line_total_ft: Math.round(p.price_ft * packs), url: p.url, image: p.image });
     }
     const total_ft = items.reduce((s, i) => s + i.line_total_ft, 0);
@@ -215,5 +216,5 @@
     throw new Error("Mock: no handler for " + method + " " + path);
   }
 
-  window.Mock = { handle };
+  window.Mock = { handle, CATALOG_URL, loadCatalog };
 })();
