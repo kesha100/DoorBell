@@ -1,0 +1,14 @@
+{
+  "name": "DoorBell: groceries on autopilot",
+  "short_name": "DoorBell",
+  "description": "Your weekly groceries on autopilot, within budget.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f7f5",
+  "theme_color": "#16a34a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
