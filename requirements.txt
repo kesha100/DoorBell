@@ -1,7 +1,7 @@
 playwright
 fastapi
 uvicorn
-openai
+anthropic
 pydantic
 python-dotenv
 pytest

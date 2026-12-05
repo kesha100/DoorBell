@@ -61,7 +61,7 @@ class DayPlan(Loose):
 
 class Plan(Loose):
     days: list[DayPlan]
-    # Extra field, not in the contract: the products the model picked for the whole week.
+    # Extra field, not in the contract: the products Claude picked for the whole week.
     # The frontend sends the plan back unchanged, so /basket can price it without another LLM call.
     shopping: list[ShoppingLine] = []
     notices: list[str] = []

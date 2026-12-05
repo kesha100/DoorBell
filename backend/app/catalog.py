@@ -27,7 +27,7 @@ def search(category: str | None = None, q: str | None = None) -> list[dict]:
 
 @lru_cache(maxsize=1)
 def prompt_text() -> str:
-    """One compact line per available product, for the model's system prompt.
+    """One compact line per available product, for Claude's system prompt.
     Stable order (by category, then id) so the cached prompt prefix never changes."""
     rows = sorted((p for p in products().values() if p.get("available") and p.get("price_ft")),
                   key=lambda p: (p.get("category") or "", p["id"]))

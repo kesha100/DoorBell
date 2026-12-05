@@ -68,7 +68,7 @@ def reply(req: ChatRequest) -> ChatResponse:
     if not messages or messages[0]["role"] != "user":       # the API needs a user turn first
         messages.insert(0, {"role": "user", "content": "Hi!"})
 
-    turn = llm.parse(system=system, messages=messages, output=LlmTurn, effort=config.CHAT_EFFORT, max_tokens=8000)
+    turn = llm.parse(system=system, messages=messages, output=LlmTurn, effort=config.CHAT_EFFORT, max_tokens=4000)
 
     merged = saved.model_dump(exclude_none=True) | turn.profile.model_dump(exclude_none=True)
     profile = Profile(**merged)

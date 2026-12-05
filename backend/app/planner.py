@@ -1,6 +1,6 @@
-"""Weekly meal plan with the LLM (OpenAI): recipes plus the exact Wolt products (and pack counts) to buy.
+"""Weekly meal plan with Claude: recipes plus the exact Wolt products (and pack counts) to buy.
 
-Flow: ask the model -> check product ids, budget, allergens in code -> if something is wrong,
+Flow: ask Claude -> check product ids, budget, allergens in code -> if something is wrong,
 ask once more with the problems listed -> return whatever is best, with notices."""
 import json
 
@@ -10,7 +10,7 @@ from . import basket, catalog, config, llm
 from .schemas import DayPlan, Ingredient, Plan, Profile, ShoppingLine
 
 
-# ── what the model must return (strict models: no extra fields) ──
+# ── what Claude must return (strict models: no extra fields) ──
 class LlmIngredient(BaseModel):
     name: str
     qty: float
@@ -68,9 +68,9 @@ Catalog:
 """
 
 
-def _system() -> str:
-    # The catalog is ~10k tokens and byte-identical on every call, so the provider's prompt cache can reuse it.
-    return RULES + catalog.prompt_text()
+def _system() -> list[dict]:
+    # The catalog is ~10k tokens and identical on every call -> cache it.
+    return [{"type": "text", "text": RULES + catalog.prompt_text(), "cache_control": {"type": "ephemeral"}}]
 
 
 def _profile_text(profile: Profile) -> str:
@@ -82,7 +82,7 @@ def _profile_text(profile: Profile) -> str:
 
 
 def _problems(profile: Profile, plan: Plan) -> list[str]:
-    """What's wrong with a plan, phrased as feedback for the model (empty = good)."""
+    """What's wrong with a plan, phrased as feedback for Claude (empty = good)."""
     out = []
     unknown = [ln.product_id for ln in plan.shopping if catalog.get(ln.product_id) is None]
     if unknown:
@@ -112,7 +112,7 @@ def _to_plan(days: list[LlmDay], shopping: list[LlmShopping], notes: list[str]) 
 
 
 def _calibrate_portion_prices(profile: Profile, plan: Plan) -> Plan:
-    """Scale the model's per-portion estimates so they add up to the real basket total."""
+    """Scale Claude's per-portion estimates so they add up to the real basket total."""
     total = basket.price(profile, plan).total_ft
     est = sum(d.price_per_portion_ft * max(1, d.servings) for d in plan.days)
     if total and est:
@@ -161,7 +161,7 @@ def swap_day(profile: Profile, plan: Plan, day: str) -> Plan:
 
 
 def shopping_for(profile: Profile, plan: Plan) -> Plan:
-    """A plan without `shopping` (e.g. made by the frontend mock): let the model pick the products."""
+    """A plan without `shopping` (e.g. made by the frontend mock): let Claude pick the products."""
     days = [LlmDay(**d.model_dump(include=set(LlmDay.model_fields))) for d in plan.days]
     messages = [{"role": "user", "content":
                  f"My preferences: {_profile_text(profile)}\n"
