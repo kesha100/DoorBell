@@ -1,5 +1,5 @@
 /* DoorBell mobile app: home, plan, basket (+ filling, done), history, profile, chat sheet.
-   Same API (api.js) and saved state as the website (frontend/web/). */
+   Same API (api.js) and saved state as the website (frontend/site/). */
 (function () {
   const $ = (s, el = document) => el.querySelector(s);
   const view = $("#view");
@@ -383,7 +383,7 @@
       <div class="card" style="padding:4px 18px">
         <label class="link-row">Plan reminder<select id="f-notify" style="border:0;background:none;font-weight:600;color:var(--muted)">${["Friday 18:00", "Saturday 10:00", "Sunday 10:00", "off"].map((o) => `<option ${u.notify === o ? "selected" : ""}>${o}</option>`).join("")}</select></label>
         <a class="link-row" href="#/history">History & spending <span>→</span></a>
-        <a class="link-row" href="web/">Desktop website <span>→</span></a>
+        <a class="link-row" href="site/">Website <span>→</span></a>
         <button class="link-row" id="reset" style="width:100%;color:var(--bad)">Reset demo data <span>↺</span></button>
       </div>
       <p class="muted small" style="text-align:center;margin:14px 0 0">${API.MOCK ? "Demo mode: saved only on this device." : "Saved to your DoorBell account."}</p>`;

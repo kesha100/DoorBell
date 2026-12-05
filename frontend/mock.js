@@ -3,7 +3,7 @@
  * Basket prices are real: products are looked up in ../data/wolt_market_catalog.json.
  */
 (function () {
-  // resolved from this script's own location, so it works from frontend/ and frontend/web/
+  // resolved from this script's own location, so it works from frontend/ and frontend/site/
   const CATALOG_URL = new URL("../data/wolt_market_catalog.json", document.currentScript.src).href;
   const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
