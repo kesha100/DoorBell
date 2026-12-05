@@ -1,6 +1,8 @@
 """Preference interview (POST /chat). Stateless: the client sends the whole conversation each turn."""
 import json
 
+from typing import Literal
+
 from pydantic import BaseModel
 
 from . import config, llm
@@ -8,6 +10,10 @@ from .schemas import ChatRequest, ChatResponse, Profile
 
 # fields that must be known before we can plan; `done` is decided here, not by the model
 REQUIRED = ("people", "budget_ft", "meals", "allergies", "cook_minutes")
+# questions that usually have several answers ("nuts and lactose"): the apps' chips send one tap = one answer,
+# so these get no chips and the user types the list
+MULTI_ANSWER = {"allergies", "diet", "likes"}
+Field = Literal["people", "budget_ft", "meals", "allergies", "diet", "likes", "cook_minutes"]
 
 
 class LlmProfile(BaseModel):
@@ -22,6 +28,7 @@ class LlmProfile(BaseModel):
 
 class LlmTurn(BaseModel):
     reply: str
+    asking: Field | None           # which field the reply asks about; null when it asks nothing
     quick_replies: list[str]
     profile: LlmProfile
 
@@ -40,7 +47,10 @@ Fields to learn (the `profile` you return):
 
 How to talk:
 - Ask ONE short question at a time, about the next unknown field. Be warm and brief (1-2 sentences).
+- `asking`: the field your question is about (null when you don't ask anything).
 - `quick_replies`: 2-4 short tap answers for your question (e.g. "2 people", "25 000 Ft"); [] when not asking.
+  A tap sends exactly one answer, so for allergies/diet and likes return [] and instead ask the user to list
+  everything that applies (e.g. "nuts, lactose" or "none").
 - Return the full `profile` every turn: fields already known (from the saved profile or the conversation)
   plus what the user just said. Use null only for what is still unknown. Never invent values.
 - If the user changes something ("make it cheaper", "no fish"), update the field.
@@ -75,5 +85,6 @@ def reply(req: ChatRequest) -> ChatResponse:
     if profile.diet is None and profile.allergies is not None:
         profile.diet = "any"
     done = not _missing(profile)
-    return ChatResponse(reply=turn.reply, quick_replies=[] if done else turn.quick_replies,
+    no_chips = done or turn.asking in MULTI_ANSWER     # enforced here, not left to the prompt
+    return ChatResponse(reply=turn.reply, quick_replies=[] if no_chips else turn.quick_replies,
                         profile=profile, done=done)

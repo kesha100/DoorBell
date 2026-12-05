@@ -14,7 +14,9 @@ The DoorBell website: plain HTML/CSS/JS, no build step, no npm.
 
 From the repo root:
 
-    python3 -m http.server 5500
+- `http://localhost:5500/frontend/?mock=0`: live mode, calls `http://localhost:8000`
+- `http://localhost:5500/frontend/?mock=0&api=http://192.168.1.20:8000`: live mode, backend on another laptop (only `localhost` or local-network addresses such as `192.168.x.x`, `10.x.x.x` or `name.local` are accepted)
+- `?mock=1`: back to demo mode
 
 Open http://localhost:5500/frontend/ (it goes to `frontend/site/`).
 

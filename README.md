@@ -32,7 +32,7 @@ pytest backend/tests                             # tests mock Claude, no API key
 uvicorn listens on 127.0.0.1 only by default. The API has no login, so add `--host 0.0.0.0` (needed for the phone demo) only on a network you trust: anyone on it could start the bot or read the profile. Also set `DOORBELL_HOSTS=localhost,127.0.0.1,<laptop-ip>` (the API refuses other Host names, to block DNS rebinding) and add `http://<laptop-ip>:5500` to `DOORBELL_CORS`.
 
 Then open the front end in live mode: `http://localhost:5500/frontend/?mock=0`.
-The endpoints follow the contract at the top of `frontend/api.js`. Claude (`claude-opus-5-5`) runs the preference chat and picks the meals and the exact Wolt products. Prices, budget, minimum-order and allergen checks are computed in code from `data/wolt_market_catalog.json`.
+The endpoints follow the contract at the top of `frontend/api.js`. Claude (`claude-haiku-5-5`, change with `DOORBELL_MODEL`) runs the preference chat and picks the meals and the exact Wolt products. Prices, budget, minimum-order and allergen checks are computed in code from `data/wolt_market_catalog.json`.
 The plan returned by `/plan` carries an extra `shopping` field (product ids and pack counts); send the plan back unchanged and `/basket` prices it without another Claude call.
 `/approve` runs `bot/wolt_cart.py` as a subprocess (a visible browser opens), and `/status/{job_id}` follows its output.
 Profile and order history are stored in SQLite (`backend/doorbell.db`, gitignored).

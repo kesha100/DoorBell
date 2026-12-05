@@ -12,7 +12,7 @@ load_dotenv(ROOT / ".env")
 CATALOG_PATH = Path(os.getenv("DOORBELL_CATALOG", DATA / "wolt_market_catalog.json"))
 DB_PATH = Path(os.getenv("DOORBELL_DB", ROOT / "backend" / "doorbell.db"))
 
-MODEL = os.getenv("DOORBELL_MODEL", "claude-opus-5-5")
+MODEL = os.getenv("DOORBELL_MODEL", "claude-haiku-5-5")
 CHAT_EFFORT = os.getenv("DOORBELL_CHAT_EFFORT", "low")       # short interview turns: keep them fast
 PLAN_EFFORT = os.getenv("DOORBELL_PLAN_EFFORT", "medium")    # plan + budget math
 

@@ -13,8 +13,9 @@
     ["people", "How many people am I shopping for?", ["Just me", "2 people", "3 people", "4 people"]],
     ["budget_ft", "What's your weekly grocery budget?", ["15 000 Ft", "25 000 Ft", "35 000 Ft", "50 000 Ft"]],
     ["meals", "Which meals should I plan?", ["Dinner only", "Lunch + dinner", "All three"]],
-    ["allergies", "Any allergies or diet? (vegetarian, lactose, nuts, gluten…)", ["None", "Nuts", "Lactose", "Vegetarian"]],
-    ["likes", "Anything you love to eat?", ["Chicken", "Pasta", "Hungarian food", "Anything"]],
+    // several answers are common here and a chip sends just one, so no chips: the user types the list
+    ["allergies", "Any allergies or diet? List all that apply (e.g. nuts, lactose, vegetarian), or say none.", []],
+    ["likes", "Anything you love to eat? List as many as you like.", []],
     ["cook_minutes", "How much time for cooking on a weekday?", ["15 min", "30 min", "45 min", "1 hour"]],
   ];
 
