@@ -80,18 +80,24 @@
 
   footer{text-align:center;color:var(--muted);padding:56px 0 40px;font-size:15px}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+  /* same top bar as the main site (frontend/site/base.css .top) */
+  .sb-top{position:sticky;top:0;z-index:5;height:72px;display:flex;align-items:center;gap:12px;padding:0 32px;background:linear-gradient(var(--cream) 70%,rgba(246,245,238,0))}
+  .sb-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.03em;margin-right:auto;text-decoration:none}
+  .sb-brand img{width:40px;height:40px;border-radius:10px;mix-blend-mode:multiply}
+  .sb-nav{font-weight:700;font-size:14px;padding:9px 16px;border-radius:99px;background:#fff;border:1px solid #E3E0D6;text-decoration:none;transition:transform .18s,box-shadow .18s}
+  .sb-nav:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(30,30,20,.1)}
+  .sb-nav.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .sb-av{width:40px;height:40px;border-radius:50%;background:#F3C21E;display:grid;place-items:center;font-weight:800;text-decoration:none}
+  .hero{padding-top:40px}
 </style>
 </head>
 <body>
+<div class="sb-top"><a class="sb-brand" href="index.html#chat"><img src="../assets/logo.jpg" alt="">DoorBell</a>
+  <a class="sb-nav" href="index.html#chat">New order</a><a class="sb-nav" href="index.html#bags">My Bags</a><a class="sb-nav on" href="contact.html" aria-current="page">Contact us</a>
+  <span class="sb-nav" id="sb-addr">📍 Home</span><a class="sb-av" href="index.html#account" id="sb-av">A</a></div>
 <div class="wrap">
-  <header>
-    <a class="brand" href="index.html"><img src="assets/doorbell-logo.png" alt="">DoorBell</a>
-    <nav aria-label="Main">
-      <a class="pill dark" href="index.html#chat">New order</a>
-      <a class="pill" href="index.html#bags">My Bags</a>
-      <a class="pill" href="contact.html" aria-current="page">Contact us</a>
-    </nav>
-  </header>
+
 
   <section class="hero">
     <h1>Ring our bell.</h1>
@@ -177,6 +183,9 @@
 </div>
 
 <script>
+  try { const u = JSON.parse(localStorage.getItem('doorbell_mock_user_v1') || 'null'); if (u) { document.getElementById('sb-av').textContent = (u.name || 'A')[0];
+    const a = (u.addresses || []).find(x => x.default) || (u.addresses || [])[0]; if (a) document.getElementById('sb-addr').textContent = '📍 ' + a.label; } } catch (e) {}
+
   const TEAM_EMAIL = 'hello@your-team-email.com'; // TODO: put your team email here
   const form = document.getElementById('contact');
   const fields = {
