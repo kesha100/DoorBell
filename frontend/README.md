@@ -43,7 +43,7 @@ The app starts in **demo mode** (`MOCK = true`): everything is answered by `mock
 To use the real FastAPI backend, add parameters to the URL once (they're remembered):
 
 - `http://localhost:5500/frontend/?mock=0`: live mode, calls `http://localhost:8000`
-- `http://localhost:5500/frontend/?mock=0&api=http://192.168.1.20:8000`: live mode, backend on another laptop
+- `http://localhost:5500/frontend/?mock=0&api=http://192.168.1.20:8000`: live mode, backend on another laptop (only `localhost` or local-network addresses such as `192.168.x.x`, `10.x.x.x` or `name.local` are accepted)
 - `?mock=1`: back to demo mode
 
 The backend must allow CORS from the front end's origin (FastAPI `CORSMiddleware` with `allow_origins=["*"]` is fine for the hackathon).

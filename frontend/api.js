@@ -68,10 +68,19 @@
 (function () {
   const qs = new URLSearchParams(location.search);
   if (qs.has("mock")) localStorage.setItem("db_mock", qs.get("mock"));
-  if (qs.has("api")) localStorage.setItem("db_api", qs.get("api"));
+  // ?api= is remembered, so a crafted link could send all your data to someone else's server for good.
+  // Accept only this computer or a local-network address (e.g. the backend on another laptop on the same Wi-Fi).
+  const localApi = (v) => {
+    try {
+      const u = new URL(v);
+      return /^https?:$/.test(u.protocol) && /^(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[a-z0-9-]+\.local)$/i.test(u.hostname);
+    } catch (e) { return false; }
+  };
+  if (qs.has("api") && localApi(qs.get("api"))) localStorage.setItem("db_api", qs.get("api"));
 
   const MOCK = (localStorage.getItem("db_mock") ?? "1") !== "0";
-  const API_BASE = localStorage.getItem("db_api") || "http://localhost:8000";
+  const saved = localStorage.getItem("db_api");
+  const API_BASE = saved && localApi(saved) ? saved.replace(/\/+$/, "") : "http://localhost:8000";
 
   async function call(method, path, body) {
     if (MOCK) return window.Mock.handle(method, path, body);

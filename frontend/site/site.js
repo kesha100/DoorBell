@@ -108,6 +108,11 @@ function convView() {
 }
 const add = (html) => { const c = $("#chat"); c.insertAdjacentHTML("beforeend", html); const el = c.lastElementChild; requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "end" })); return el; };
 async function typing(ms = 700) { const t = add(`<div class="msg ai typing"><img src="${LOGO}" alt=""><div class="b"><i></i><i></i><i></i></div></div>`); await sleep(ms); t.remove(); }
+// typing dots that stay until the request settles (a plan can take ~10-50 s), at least `min` ms so quick answers feel natural
+async function thinking(p, min = 700) {
+  const t = add(`<div class="msg ai typing"><img src="${LOGO}" alt=""><div class="b"><i></i><i></i><i></i></div></div>`);
+  try { return (await Promise.all([p, sleep(min)]))[0]; } finally { t.remove(); }
+}
 function chips(arr, onPick, go = 1) {
   const el = add(`<div class="sug">${arr.map((s, i) => `<button class="chip ${i < go ? "go" : ""}">${esc(s)}</button>`).join("")}</div>`);
   el.querySelectorAll(".chip").forEach((b, i) => b.addEventListener("click", () => { el.querySelectorAll(".chip").forEach((x) => x.classList.add("used")); onPick(arr[i]); }));
@@ -122,16 +127,14 @@ async function onFree(v) {
 async function send(text, label) {
   add(me(label || text));
   S.msgs.push({ role: "user", content: text });
-  await typing();
   let r;
-  try { r = await API.chat(S.msgs, S.profile || undefined); } catch (e) { return add(ai("I couldn't reach the server. Try again in a moment.")); }
+  try { r = await thinking(API.chat(S.msgs, S.profile || undefined)); } catch (e) { return add(ai("I couldn't reach the server. Try again in a moment.")); }
   S.msgs.push({ role: "assistant", content: r.reply });
   S.profile = r.profile || S.profile;
   if (!r.done) { add(ai(esc(r.reply))); if (r.quick_replies?.length) chips(r.quick_replies, (c) => send(c), 0); return; }
   const p = S.profile || {};
   add(ai(`${esc(r.reply)} <b>${p.people || 2} people</b>, <b>${ft(p.budget_ft || 25000)}</b>${p.allergies?.length ? `, no ${esc(p.allergies.join(", "))}` : ""}${p.cook_minutes ? `, up to ${p.cook_minutes} min` : ""}. Planning your meals…`));
-  await typing(900);
-  try { S.plan = await API.plan(S.profile); } catch (e) { return add(ai("Planning failed. Try again.")); }
+  try { S.plan = await thinking(API.plan(S.profile), 900); } catch (e) { return add(ai("Planning failed. Try again.")); }
   showMeals();
 }
 function mealsHTML() {
@@ -159,22 +162,25 @@ function bindMeals(g) {
 }
 async function swapDay(day) {
   const m = document.querySelector(`#meals .meal[data-day="${day}"]`); m?.classList.add("swapping");
-  try { S.plan = await API.swap(S.profile, S.plan, day); } catch (e) { toast("Couldn't swap that one"); }
+  try { S.plan = await API.swap(S.profile, S.plan, day); }
+  catch (e) { m?.classList.remove("swapping"); return toast("Couldn't swap that one, try again"); }   // don't say "Swapped"
   const g = $("#meals"); g.innerHTML = mealsHTML(); bindMeals(g); panel(); toast(`Swapped ${day}`);
 }
 async function tweak(c) {
-  add(me(c)); await typing();
-  if (/cheaper/i.test(c)) S.profile.budget_ft = Math.round((S.profile.budget_ft || 25000) * .8);
-  if (/vegetarian/i.test(c)) S.profile.diet = "vegetarian";
-  S.plan = await API.plan(S.profile); showMeals();
+  add(me(c));
+  const next = { ...S.profile };              // only keep the change if the new plan arrives
+  if (/cheaper/i.test(c)) next.budget_ft = Math.round((next.budget_ft || 25000) * .8);
+  if (/vegetarian/i.test(c)) next.diet = "vegetarian";
+  try { S.plan = await thinking(API.plan(next)); } catch (e) { return add(ai("I couldn't update the plan. Try again in a moment.")); }
+  S.profile = next; showMeals();
 }
 async function showProducts() {
-  add(me("Looks good, show products →")); await typing(900);
+  add(me("Looks good, show products →"));
   const days = S.plan.days.filter((d) => !S.off.has(d.day));
   // plan.shopping = the products the planner picked for the whole week; with it /basket just prices them (instant).
   // If meals were unticked those products no longer fit, so send only the days and the backend picks products for them.
   const plan = days.length === S.plan.days.length && S.plan.shopping?.length ? { ...S.plan, days } : { days };
-  try { S.basket = await API.basket(S.profile, plan); } catch (e) { return add(ai("I couldn't build the basket. Try again.")); }
+  try { S.basket = await thinking(API.basket(S.profile, plan), 900); } catch (e) { return add(ai("I couldn't build the basket. Try again.")); }
   S.plan2 = plan; S.step = 3;
   const b = S.basket;
   add(ai(`Here's exactly what goes into your Wolt cart: <b>${b.items.length} products, ${ft(b.total_ft)}</b>. Change any amount, the total updates live.`));
@@ -216,7 +222,10 @@ function openReceipt() {
   document.body.append(w); document.body.style.overflow = "hidden";
   const close = () => { w.classList.add("bye"); document.body.style.overflow = ""; setTimeout(() => w.remove(), 350); S.step = 3; panel(); document.querySelector(".pt")?.scrollIntoView({ behavior: "smooth" }); };
   $("#edit", w).addEventListener("click", close); $("#edit2", w).addEventListener("click", close);
-  $("#pay", w).addEventListener("click", () => { $("#edit2", w).remove(); pay(w, items, a); });
+  $("#pay", w).addEventListener("click", () => {
+    if ($("#pay", w).classList.contains("busy")) return;   // one bot run at a time (busy also stays on after success)
+    $("#edit2", w)?.remove(); pay(w, items, a);              // ?. : "Try again" runs after #edit2 is gone
+  });
 }
 async function pay(w, items, a) {
   const btn = $("#pay", w); btn.classList.add("busy"); btn.textContent = "Filling your Wolt cart…";
@@ -224,10 +233,19 @@ async function pay(w, items, a) {
   // save the products actually ordered as the plan's shopping list, so "repeat" re-prices the same products
   const plan = { ...S.plan2, shopping: items.filter((x) => x.qty).map((x) => ({ product_id: x.product_id, qty: x.qty, ingredient: x.ingredient })) };
   let job; try { job = await API.approve({ ...S.basket, items }, plan, a.line); } catch (e) { btn.classList.remove("busy"); btn.textContent = "Try again"; return toast("The bot couldn't start"); }
-  let st, shown = 0;
-  do { st = await API.status(job.job_id); const ul = $("#pl", w); st.lines.slice(shown).forEach((l) => ul.insertAdjacentHTML("beforeend", `<li>${esc(l)}</li>`)); shown = st.lines.length; ul.lastElementChild?.scrollIntoView({ block: "nearest" }); if (!st.done) await sleep(350); } while (!st.done);
+  let st, shown = 0, misses = 0;
+  const fail = (msg) => { btn.classList.remove("busy"); btn.textContent = "Try again"; prog.insertAdjacentHTML("beforeend", `<div class="notice">${esc(msg)}</div>`); };
+  for (;;) {
+    try { st = await API.status(job.job_id); misses = 0; }
+    catch (e) { if (++misses >= 5) return fail("Lost contact with the cart bot. Check your Wolt cart, or try again."); await sleep(1000); continue; }
+    const ul = $("#pl", w); st.lines.slice(shown).forEach((l) => ul.insertAdjacentHTML("beforeend", `<li>${esc(l)}</li>`)); shown = st.lines.length; ul.lastElementChild?.scrollIntoView({ block: "nearest" });
+    if (st.done) break;
+    await sleep(350);
+  }
+  if (st.error) return fail("The bot stopped before the cart was full. Nothing was paid. Try again.");   // no fake success
   S.step = 5; panel(true); confetti();
-  btn.textContent = "Cart ready ✓"; const url = st.checkout_url || "https://wolt.com";
+  btn.textContent = "Cart ready ✓";
+  const url = /^https:\/\/wolt\.com\//.test(st.checkout_url || "") ? st.checkout_url : "https://wolt.com/";   // only ever open Wolt
   prog.insertAdjacentHTML("beforeend", `<div class="redir" style="margin-top:12px"><span class="ring go" id="cd">3</span><span>Redirecting you to Wolt to pay…<br><a href="${esc(url)}" target="_blank" rel="noopener" style="font-weight:600;font-size:12.5px;text-decoration:underline">or open Wolt now</a></span></div>`);
   for (let n = 3; n > 0; n--) { $("#cd", w).textContent = n; await sleep(1000); }
   $("#cd", w).textContent = "✓"; $("#cd", w).classList.remove("go");
@@ -310,7 +328,9 @@ async function bagsView() {
 /* ───────────── Account ───────────── */
 async function accountView() {
   view.className = "pg";
-  const u = user = await API.getProfile();
+  let u;
+  try { u = user = await API.getProfile(); }
+  catch (e) { view.innerHTML = `<div class="card" style="max-width:460px;margin:60px auto;text-align:center;padding:28px"><h3 style="margin:0 0 6px">Couldn't load your account</h3><p style="color:var(--mut);margin:0 0 18px">Check that the DoorBell server is running.</p><button class="cta" id="aretry">Try again</button></div>`; $("#aretry").addEventListener("click", accountView); return; }
   const p = u.prefs || {};
   const tags = (arr, cls) => (arr || []).map((t) => `<span class="tag ${cls}">${esc(t)}</span>`).join("");
   view.innerHTML = `<div class="accp">
@@ -325,11 +345,12 @@ async function accountView() {
     <div class="sec"><h3>Notifications</h3><div class="kvrow"><span>Weekly plan reminder</span><b>${esc(u.notify || "Friday 18:00")}</b></div><div class="kvrow"><span>When the Wolt cart is ready</span><span class="tog"></span></div><div class="kvrow"><span>Monthly spending summary</span><span class="tog off" id="tg"></span></div>
       <button class="cta save" id="save" style="width:100%">Save changes</button></div></div>`;
   $("#tg").addEventListener("click", (e) => e.target.classList.toggle("off"));
-  view.querySelectorAll("[data-def]").forEach((b) => b.addEventListener("click", async () => { u.addresses.forEach((a, i) => (a.default = i === +b.dataset.def)); user = await API.saveProfile(u); toast("Default address changed"); accountView(); }));
+  view.querySelectorAll("[data-def]").forEach((b) => b.addEventListener("click", async () => { u.addresses.forEach((a, i) => (a.default = i === +b.dataset.def)); try { user = await API.saveProfile(u); } catch (e) { return toast("Couldn't save, try again"); } toast("Default address changed"); accountView(); }));
   $("#save").addEventListener("click", async () => {
     Object.assign(u, { name: $("#f-name").value, email: $("#f-email").value, phone: $("#f-phone").value, monthly_budget_ft: +$("#f-mb").value });
     u.prefs = { ...p, budget_ft: +$("#f-wb").value, people: +$("#f-pp").value, cook_minutes: +$("#f-cm").value };
-    user = await API.saveProfile(u); $("#av").textContent = (u.name || "A")[0]; toast("Saved ✓");
+    try { user = await API.saveProfile(u); } catch (e) { return toast("Couldn't save your changes, try again"); }
+    $("#av").textContent = (u.name || "A")[0]; toast("Saved ✓");
   });
 }
 
