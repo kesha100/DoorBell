@@ -1,0 +1,6 @@
+playwright
+fastapi
+uvicorn
+anthropic
+pydantic
+python-dotenv

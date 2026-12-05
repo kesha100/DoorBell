@@ -1,0 +1,670 @@
+{
+  "generated_at": "2026-12-05T12:51:20+0100",
+  "shops": {
+    "wolt": {
+      "name": "Wolt Market Lehel",
+      "status": "ok"
+    },
+    "auchan": {
+      "name": "Auchan (auchan.hu)",
+      "status": "ok"
+    },
+    "tesco": {
+      "name": "Tesco (bevasarlas.tesco.hu)",
+      "status": "blocked (HTTP 403 Access Denied)"
+    }
+  },
+  "staples": [
+    {
+      "key": "milk",
+      "label": "Tej 2,8% (1 l)",
+      "unit": "l",
+      "weekly_qty": 2,
+      "shops": {
+        "wolt": {
+          "product": "Magyar Tej UHT tej 2.8%, 1000 ml",
+          "pack_price_ft": 385.0,
+          "was_ft": null,
+          "unit_price_ft": 385.0,
+          "per": "l",
+          "weekly_cost_ft": 770,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/magyar-tej-uht-tej-2-8-1000-ml-itemid-ffdbd0c2e000fb197dae0d88"
+        },
+        "auchan": {
+          "product": "Abaúj tej dobozos 2,8% 1 l",
+          "pack_price_ft": 294.0,
+          "was_ft": null,
+          "unit_price_ft": 294.0,
+          "per": "l",
+          "weekly_cost_ft": 588,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "bread",
+      "label": "Kenyér",
+      "unit": "kg",
+      "weekly_qty": 1,
+      "shops": {
+        "wolt": {
+          "product": "Jókenyér pilisi félbarna kenyér, 750 g",
+          "pack_price_ft": 699.0,
+          "was_ft": null,
+          "unit_price_ft": 932.0,
+          "per": "kg",
+          "weekly_cost_ft": 932,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/jokenyer-pilisi-felbarna-kenyer-750-g-itemid-b31c34f3763ee8b94c185210"
+        },
+        "auchan": {
+          "product": "Auchan Kedvenc fehér kenyér 500 g ",
+          "pack_price_ft": 199.0,
+          "was_ft": null,
+          "unit_price_ft": 398.0,
+          "per": "kg",
+          "weekly_cost_ft": 398,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "eggs",
+      "label": "Tojás (10 db)",
+      "unit": "db",
+      "weekly_qty": 10,
+      "shops": {
+        "wolt": {
+          "product": "Farm Tojás extra sárga farm tojás L, 10 db",
+          "pack_price_ft": 875.0,
+          "was_ft": null,
+          "unit_price_ft": 87.5,
+          "per": "db",
+          "weekly_cost_ft": 875,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/farm-tojas-extra-sarga-farm-tojas-l-10-db-itemid-9eba37c369bc841dd3f36a29"
+        },
+        "auchan": {
+          "product": "Szijártó friss tojás M méret 10 db",
+          "pack_price_ft": 646.0,
+          "was_ft": null,
+          "unit_price_ft": 65.0,
+          "per": "db",
+          "weekly_cost_ft": 650,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "chicken_breast",
+      "label": "Csirkemell filé",
+      "unit": "kg",
+      "weekly_qty": 1,
+      "shops": {
+        "wolt": {
+          "product": "Friss csirkemell filé (vákuumcsomagolt), ~800 g",
+          "pack_price_ft": 2098.0,
+          "was_ft": null,
+          "unit_price_ft": 2098.0,
+          "per": "kg",
+          "weekly_cost_ft": 2098,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/friss-csirkemell-file-vakuumcsomagolt-800-g-itemid-816bfdde39d4e1aaeaafbf4c"
+        },
+        "auchan": {
+          "product": "Auchan Kedvenc friss csirkemellfilé vákuumcsomagolásban Ft/kg",
+          "pack_price_ft": 1776.0,
+          "was_ft": null,
+          "unit_price_ft": 1973.0,
+          "per": "kg",
+          "weekly_cost_ft": 1973,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "chicken_legs",
+      "label": "Csirkecomb",
+      "unit": "kg",
+      "weekly_qty": 1,
+      "shops": {
+        "wolt": {
+          "product": "Friss csirkecomb, egész (tálcás), ~750 g",
+          "pack_price_ft": 1048.0,
+          "was_ft": null,
+          "unit_price_ft": 1048.0,
+          "per": "kg",
+          "weekly_cost_ft": 1048,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/friss-csirkecomb-egesz-talcas-750-g-itemid-db6eed9735af60a6cb63caa2"
+        },
+        "auchan": {
+          "product": "Auchan Kedvenc 'A' minőségű Friss csirkecomb farrésszel VG csomagolásban Ft/kg",
+          "pack_price_ft": 598.0,
+          "was_ft": null,
+          "unit_price_ft": 854.0,
+          "per": "kg",
+          "weekly_cost_ft": 854,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "pork",
+      "label": "Sertéskaraj",
+      "unit": "kg",
+      "weekly_qty": 1,
+      "shops": {
+        "wolt": {
+          "product": "Kometa szeletelt sertéskaraj csont nélkül, 400 g",
+          "pack_price_ft": 1074.45,
+          "was_ft": null,
+          "unit_price_ft": 2528.1,
+          "per": "kg",
+          "weekly_cost_ft": 2528,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/kometa-szeletelt-serteskaraj-csont-nelkul-400-g-itemid-b545fa5910173076bc92d4c6"
+        },
+        "auchan": {
+          "product": "Sertés Karaj csont nélkül, vákuumcsomagolásban ",
+          "pack_price_ft": 6476.0,
+          "was_ft": null,
+          "unit_price_ft": 1439.0,
+          "per": "kg",
+          "weekly_cost_ft": 1439,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "pasta",
+      "label": "Spagetti (500 g)",
+      "unit": "kg",
+      "weekly_qty": 1,
+      "shops": {
+        "wolt": {
+          "product": "Aro spagetti, 4 tojásos száraztészta, 500 g",
+          "pack_price_ft": 689.0,
+          "was_ft": null,
+          "unit_price_ft": 1378.0,
+          "per": "kg",
+          "weekly_cost_ft": 1378,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/aro-spagetti-4-tojasos-szarazteszta-500-g-itemid-7b6c3d98cfa06928b6bb16e0"
+        },
+        "auchan": {
+          "product": "Auchan Kedvenc Tavola In Italia Linguine spagetti durum száraztészta 500 g",
+          "pack_price_ft": 669.0,
+          "was_ft": null,
+          "unit_price_ft": 1338.0,
+          "per": "kg",
+          "weekly_cost_ft": 1338,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "rice",
+      "label": "Rizs (1 kg)",
+      "unit": "kg",
+      "weekly_qty": 1,
+      "shops": {
+        "wolt": {
+          "product": "Aro hosszúszemű fehér rizs, 1000 g",
+          "pack_price_ft": 629.0,
+          "was_ft": null,
+          "unit_price_ft": 629.0,
+          "per": "kg",
+          "weekly_cost_ft": 629,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/aro-hosszuszemu-feher-rizs-1000-g-itemid-566241dfe7f58724404a99e6"
+        },
+        "auchan": {
+          "product": "Nagykun „B\" minőségű rizs 1 kg",
+          "pack_price_ft": 799.0,
+          "was_ft": null,
+          "unit_price_ft": 799.0,
+          "per": "kg",
+          "weekly_cost_ft": 799,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "wolt"
+    },
+    {
+      "key": "potatoes",
+      "label": "Burgonya",
+      "unit": "kg",
+      "weekly_qty": 2,
+      "shops": {
+        "wolt": {
+          "product": "Parázs burgonya, 500 g",
+          "pack_price_ft": 91.0,
+          "was_ft": null,
+          "unit_price_ft": 182.0,
+          "per": "kg",
+          "weekly_cost_ft": 364,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/parazs-burgonya-500-g-itemid-0e63f05f91dfefe3ac7276c5"
+        },
+        "auchan": {
+          "product": "Piros burgonya 10 kg",
+          "pack_price_ft": 3143.0,
+          "was_ft": null,
+          "unit_price_ft": 314.0,
+          "per": "kg",
+          "weekly_cost_ft": 628,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "wolt"
+    },
+    {
+      "key": "onions",
+      "label": "Vöröshagyma",
+      "unit": "kg",
+      "weekly_qty": 1,
+      "shops": {
+        "wolt": null,
+        "auchan": {
+          "product": "Vöröshagyma 5 kg",
+          "pack_price_ft": 1325.0,
+          "was_ft": null,
+          "unit_price_ft": 265.0,
+          "per": "kg",
+          "weekly_cost_ft": 265,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "carrots",
+      "label": "Sárgarépa",
+      "unit": "kg",
+      "weekly_qty": 1,
+      "shops": {
+        "wolt": {
+          "product": "Sárgarépa, 500 g",
+          "pack_price_ft": 199.0,
+          "was_ft": null,
+          "unit_price_ft": 398.0,
+          "per": "kg",
+          "weekly_cost_ft": 398,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/sargarepa-500-g-itemid-352de4148e4e36b6f3577ece"
+        },
+        "auchan": {
+          "product": "Sárgarépa 1 kg",
+          "pack_price_ft": 479.0,
+          "was_ft": null,
+          "unit_price_ft": 479.0,
+          "per": "kg",
+          "weekly_cost_ft": 479,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "wolt"
+    },
+    {
+      "key": "tomatoes",
+      "label": "Paradicsom",
+      "unit": "kg",
+      "weekly_qty": 1,
+      "shops": {
+        "wolt": {
+          "product": "Paradicsom, 300 g",
+          "pack_price_ft": 317.0,
+          "was_ft": null,
+          "unit_price_ft": 1056.7,
+          "per": "kg",
+          "weekly_cost_ft": 1057,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/paradicsom-300-g-itemid-67e5f324c17afaabf0009c2b"
+        },
+        "auchan": {
+          "product": "Paradicsom lédig",
+          "pack_price_ft": 188.0,
+          "was_ft": null,
+          "unit_price_ft": 940.0,
+          "per": "kg",
+          "weekly_cost_ft": 940,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "cucumber",
+      "label": "Kígyóuborka (db)",
+      "unit": "db",
+      "weekly_qty": 2,
+      "shops": {
+        "wolt": {
+          "product": "Kígyóuborka, 1 db",
+          "pack_price_ft": 319.2,
+          "was_ft": null,
+          "unit_price_ft": 319.2,
+          "per": "db",
+          "weekly_cost_ft": 638,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/kigyouborka-1-db-itemid-3671d0af3de4f3fd35411297"
+        },
+        "auchan": {
+          "product": "Kígyóuborka Ft/db",
+          "pack_price_ft": 399.0,
+          "was_ft": null,
+          "unit_price_ft": 399.0,
+          "per": "db",
+          "weekly_cost_ft": 798,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "wolt"
+    },
+    {
+      "key": "apples",
+      "label": "Alma",
+      "unit": "kg",
+      "weekly_qty": 2,
+      "shops": {
+        "wolt": {
+          "product": "Idared alma 1 db, ~262 g",
+          "pack_price_ft": 465.0,
+          "was_ft": null,
+          "unit_price_ft": 465.0,
+          "per": "kg",
+          "weekly_cost_ft": 930,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/idared-alma-1-db-262-g-itemid-944c1175dbf1cc9dfc3ba728"
+        },
+        "auchan": {
+          "product": "Royal Gála alma lédig",
+          "pack_price_ft": 152.0,
+          "was_ft": null,
+          "unit_price_ft": 379.0,
+          "per": "kg",
+          "weekly_cost_ft": 758,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "bananas",
+      "label": "Banán (db)",
+      "unit": "db",
+      "weekly_qty": 6,
+      "shops": {
+        "wolt": {
+          "product": "Banán (változó érettség), 3 db",
+          "pack_price_ft": 529.0,
+          "was_ft": null,
+          "unit_price_ft": 176.3,
+          "per": "db",
+          "weekly_cost_ft": 1058,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/banan-valtozo-erettseg-3-db-itemid-be56d6238fd9a814e2022aa0"
+        },
+        "auchan": {
+          "product": "Banán lédig",
+          "pack_price_ft": 449.0,
+          "was_ft": null,
+          "unit_price_ft": 149.8,
+          "per": "db",
+          "weekly_cost_ft": 899,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "butter",
+      "label": "Vaj (250 g)",
+      "unit": "kg",
+      "weekly_qty": 0.25,
+      "shops": {
+        "wolt": {
+          "product": "Dublin Dairy sótlan vaj, 200 g",
+          "pack_price_ft": 702.0,
+          "was_ft": null,
+          "unit_price_ft": 3510.0,
+          "per": "kg",
+          "weekly_cost_ft": 878,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/dublin-dairy-sotlan-vaj-200-g-itemid-3789150fe9652b06fd25aad7"
+        },
+        "auchan": {
+          "product": "Kukkonia vaj 250 g",
+          "pack_price_ft": 874.0,
+          "was_ft": null,
+          "unit_price_ft": 3496.0,
+          "per": "kg",
+          "weekly_cost_ft": 874,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "cheese",
+      "label": "Trappista sajt",
+      "unit": "kg",
+      "weekly_qty": 0.5,
+      "shops": {
+        "wolt": {
+          "product": "Tolle darabolt trappista sajt, 185 g",
+          "pack_price_ft": 669.0,
+          "was_ft": null,
+          "unit_price_ft": 3616.2,
+          "per": "kg",
+          "weekly_cost_ft": 1808,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/tolle-darabolt-trappista-sajt-185-g-itemid-cc0f4ac57eeebd225fa011b4"
+        },
+        "auchan": {
+          "product": "Auchan Kedvenc trappista sajt Ft/kg",
+          "pack_price_ft": 3584.0,
+          "was_ft": null,
+          "unit_price_ft": 2389.0,
+          "per": "kg",
+          "weekly_cost_ft": 1194,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "yogurt",
+      "label": "Natúr joghurt",
+      "unit": "kg",
+      "weekly_qty": 0.5,
+      "shops": {
+        "wolt": {
+          "product": "Aro natúr joghurt, 150 g",
+          "pack_price_ft": 136.0,
+          "was_ft": null,
+          "unit_price_ft": 906.7,
+          "per": "kg",
+          "weekly_cost_ft": 453,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/aro-natur-joghurt-150-g-itemid-900df5377fc86aeffd11206e"
+        },
+        "auchan": {
+          "product": "Magyar Joghurt natúr joghurt 300 g",
+          "pack_price_ft": 208.0,
+          "was_ft": null,
+          "unit_price_ft": 693.0,
+          "per": "kg",
+          "weekly_cost_ft": 346,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "sour_cream",
+      "label": "Tejföl 20%",
+      "unit": "kg",
+      "weekly_qty": 0.5,
+      "shops": {
+        "wolt": {
+          "product": "Magyar Tejföl 20%-os tejföl, 800 g",
+          "pack_price_ft": 1174.0,
+          "was_ft": null,
+          "unit_price_ft": 1467.5,
+          "per": "kg",
+          "weekly_cost_ft": 734,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/magyar-tejfol-20-os-tejfol-800-g-itemid-d7b25b1cb029c0eae1072e71"
+        },
+        "auchan": {
+          "product": "Nádudvari élőflórás tejföl 20% 700 g",
+          "pack_price_ft": 677.0,
+          "was_ft": null,
+          "unit_price_ft": 967.0,
+          "per": "kg",
+          "weekly_cost_ft": 484,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "flour",
+      "label": "Búzafinomliszt (1 kg)",
+      "unit": "kg",
+      "weekly_qty": 1,
+      "shops": {
+        "wolt": {
+          "product": "Gyermelyi búzafinomliszt BL 55, 1000 g",
+          "pack_price_ft": 266.0,
+          "was_ft": null,
+          "unit_price_ft": 266.0,
+          "per": "kg",
+          "weekly_cost_ft": 266,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/gyermelyi-buzafinomliszt-bl-55-1000-g-itemid-6ceeb32095e5c6ea4e867172"
+        },
+        "auchan": {
+          "product": "Alica búza finomliszt 1 kg",
+          "pack_price_ft": 211.0,
+          "was_ft": null,
+          "unit_price_ft": 211.0,
+          "per": "kg",
+          "weekly_cost_ft": 211,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "oil",
+      "label": "Napraforgó olaj (1 l)",
+      "unit": "l",
+      "weekly_qty": 1,
+      "shops": {
+        "wolt": {
+          "product": "Vénusz D-vitamin. Finomított napraforgó-étolaj hozzáadott D-vitaminnal, 1000 ml",
+          "pack_price_ft": 995.0,
+          "was_ft": null,
+          "unit_price_ft": 995.0,
+          "per": "l",
+          "weekly_cost_ft": 995,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/venusz-d-vitamin-finomitott-napraforgo-etolaj-hozzaadott-d-vitaminnal-1000-ml-itemid-4498a21e438e08250eb976ce"
+        },
+        "auchan": {
+          "product": "Auchan Kedvenc finomított napraforgó étolaj 1 l",
+          "pack_price_ft": 719.0,
+          "was_ft": null,
+          "unit_price_ft": 719.0,
+          "per": "l",
+          "weekly_cost_ft": 719,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    },
+    {
+      "key": "sugar",
+      "label": "Kristálycukor (1 kg)",
+      "unit": "kg",
+      "weekly_qty": 1,
+      "shops": {
+        "wolt": {
+          "product": "Koronás Cukor kristálycukor, 1000 g",
+          "pack_price_ft": 374.0,
+          "was_ft": null,
+          "unit_price_ft": 374.0,
+          "per": "kg",
+          "weekly_cost_ft": 374,
+          "url": "https://wolt.com/hu/hun/budapest/venue/wolt-market-lehel/koronas-cukor-kristalycukor-1000-g-itemid-9e111f55d5a952e6a55efda2"
+        },
+        "auchan": {
+          "product": "Sweet Family kristálycukor 1 kg",
+          "pack_price_ft": 313.0,
+          "was_ft": null,
+          "unit_price_ft": 313.0,
+          "per": "kg",
+          "weekly_cost_ft": 313,
+          "url": null
+        },
+        "tesco": null
+      },
+      "cheapest": "auchan"
+    }
+  ],
+  "weekly_basket": {
+    "wolt": {
+      "total_ft": 20211,
+      "complete": false
+    },
+    "auchan": {
+      "total_ft": 16947,
+      "complete": true
+    },
+    "tesco": {
+      "total_ft": 0,
+      "complete": false
+    }
+  },
+  "weekly_basket_common_items": {
+    "items": [
+      "milk",
+      "bread",
+      "eggs",
+      "chicken_breast",
+      "chicken_legs",
+      "pork",
+      "pasta",
+      "rice",
+      "potatoes",
+      "carrots",
+      "tomatoes",
+      "cucumber",
+      "apples",
+      "bananas",
+      "butter",
+      "cheese",
+      "yogurt",
+      "sour_cream",
+      "flour",
+      "oil",
+      "sugar"
+    ],
+    "totals": {
+      "wolt": 20211,
+      "auchan": 16682
+    }
+  }
+}
