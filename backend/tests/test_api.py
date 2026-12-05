@@ -39,12 +39,24 @@ def test_chat_merges_profile_and_decides_done(client, monkeypatch):
     def fake(**kw):
         assert kw["output"] is chat.LlmTurn
         assert kw["messages"][0]["role"] == "user"
-        return chat.LlmTurn(reply="How many people?", quick_replies=["1", "2"],
+        return chat.LlmTurn(reply="How many people?", asking="people", quick_replies=["1", "2"],
                             profile=chat.LlmProfile(budget_ft=30000, people=None, meals=None, allergies=None,
                                                     diet=None, likes=None, cook_minutes=None))
     monkeypatch.setattr(llm, "parse", fake)
     r = client.post("/chat", json={"messages": [{"role": "user", "content": "30k per week"}]}).json()
     assert r["done"] is False and r["profile"]["budget_ft"] == 30000 and r["quick_replies"] == ["1", "2"]
+
+
+def test_no_chips_for_multi_answer_questions(client, monkeypatch):
+    """A chip sends one answer, so allergies/diet/likes questions must come without chips, even if the model adds some."""
+    empty = chat.LlmProfile(budget_ft=None, people=None, meals=None, allergies=None, diet=None, likes=None,
+                            cook_minutes=None)
+    for asking, expect_chips in [("allergies", False), ("likes", False), ("diet", False),
+                                 ("people", True), ("cook_minutes", True)]:
+        monkeypatch.setattr(llm, "parse", lambda **kw: chat.LlmTurn(
+            reply="?", asking=asking, quick_replies=["A", "B"], profile=empty))
+        r = client.post("/chat", json={"messages": [{"role": "user", "content": "hi"}]}).json()
+        assert (r["quick_replies"] == ["A", "B"]) is expect_chips, asking
 
 
 def test_plan_prices_from_catalog_and_drops_bad_ids(client, monkeypatch, cheap_ids):
