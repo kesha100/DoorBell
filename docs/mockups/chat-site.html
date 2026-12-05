@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DoorBell chat-first website: mockups</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1d1a16; --muted:#8d867c; --line:#ece5d7; --tile:#f4efe5; --cream:#F6F1E4; --kraft:#C9A36B; --kraft-d:#B8874F;
+    --orange:#F0C786; --green:#B5C98C; --red:#EF9A8C; --lilac:#d9c6f0; --okc:#4f7a2c; --ok:#e6eed8; --note:#fbf0d6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1440px; height: 900px; overflow: hidden; }
+  body { font-family: Manrope, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; padding: 22px 26px;
+    background: radial-gradient(60% 70% at 0% 0%, #f6d9c4 0%, transparent 60%), radial-gradient(60% 60% at 100% 0%, #f3e6c4 0%, transparent 60%),
+      radial-gradient(70% 70% at 100% 100%, #dfe9cf 0%, transparent 60%), #f3ece0; }
+  .serif { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; letter-spacing: -.01em; }
+  .win { height: 856px; background: #fff; border-radius: 34px; display: grid; grid-template-columns: 236px 1fr 370px; overflow: hidden; box-shadow: 0 30px 80px rgba(80,50,20,.14); position: relative; }
+  /* sidebar */
+  .side { background: #fbf8f2; padding: 24px 18px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .brand img { width: 44px; height: 44px; border-radius: 13px; object-fit: cover; }
+  .brand b { font-size: 19px; letter-spacing: -.02em; }
+  .new { background: var(--ink); color: #fff; border-radius: 99px; padding: 12px 16px; font-weight: 800; font-size: 14px; text-align: center; margin-bottom: 14px; }
+  .lbl { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin: 10px 6px 4px; }
+  .hist { padding: 9px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+  .hist.on { background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+  .hist i { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+  .hist span { color: var(--muted); font-weight: 500; margin-left: auto; font-size: 12px; }
+  .side .sp { flex: 1; }
+  .tracker { background: #fff; border-radius: 18px; padding: 14px; border: 1px solid var(--line); }
+  .tracker .k { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .tracker .v { font-size: 22px; font-weight: 800; letter-spacing: -.03em; margin: 2px 0 8px; }
+  .spark { display: flex; align-items: flex-end; gap: 4px; height: 34px; margin-bottom: 10px; }
+  .spark i { flex: 1; border-radius: 4px; background: var(--green); }
+  .spark i.ev { background: var(--red); }
+  .tbtn { font-size: 12px; font-weight: 800; }
+  .me { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; font-weight: 700; }
+  .av { width: 34px; height: 34px; border-radius: 50%; background: var(--kraft); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+  /* chat column */
+  .main { display: flex; flex-direction: column; min-width: 0; position: relative; }
+  .top { display: flex; align-items: center; gap: 10px; padding: 18px 28px 10px; }
+  .top h1 { font-size: 26px; margin: 0; flex: 1; }
+  .chipbtn { border: 1.5px solid var(--line); border-radius: 99px; padding: 7px 13px; font-size: 13px; font-weight: 700; display: inline-flex; gap: 6px; align-items: center; background: #fff; }
+  .chat { flex: 1; overflow: hidden; padding: 6px 28px 10px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { display: flex; gap: 10px; align-items: flex-start; }
+  .msg .bot { width: 32px; height: 32px; border-radius: 10px; object-fit: cover; flex: 0 0 auto; }
+  .b { padding: 11px 15px; border-radius: 20px; font-size: 15px; line-height: 1.42; max-width: 640px; }
+  .ai .b { background: var(--tile); border-top-left-radius: 6px; }
+  .me2 { justify-content: flex-end; } .me2 .b { background: var(--ink); color: #fff; border-top-right-radius: 6px; }
+  .sugg { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 42px; }
+  .s { border: 1.5px solid var(--ink); border-radius: 99px; padding: 8px 14px; font-size: 13.5px; font-weight: 700; background: #fff; }
+  .s.dark { background: var(--ink); color: #fff; }
+  .composer { padding: 10px 28px 22px; }
+  .cbox { display: flex; align-items: center; gap: 10px; background: var(--tile); border-radius: 22px; padding: 10px 10px 10px 18px; }
+  .cbox span { flex: 1; color: var(--muted); font-size: 15px; }
+  .cbox .send { width: 42px; height: 42px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 800; }
+  .cbox .mic { width: 42px; height: 42px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 16px; }
+  .hint { font-size: 11.5px; color: var(--muted); text-align: center; margin-top: 8px; }
+  /* welcome */
+  .hello { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 40px; }
+  .hello img { width: 108px; height: 108px; border-radius: 30px; box-shadow: 0 14px 34px rgba(120,80,30,.2); margin-bottom: 18px; }
+  .hello h2 { font-size: 54px; line-height: 1; margin: 0; }
+  .hello p { font-size: 16px; color: #5d564c; max-width: 520px; line-height: 1.5; margin: 12px 0 26px; }
+  .starters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; max-width: 760px; text-align: left; }
+  .st { border-radius: 20px; padding: 14px 16px; min-height: 96px; display: flex; flex-direction: column; gap: 6px; }
+  .st b { font-size: 15px; letter-spacing: -.01em; } .st span { font-size: 12.5px; color: rgba(29,26,22,.7); line-height: 1.35; }
+  .st .e { font-size: 22px; }
+  /* meal cards */
+  .meals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-left: 42px; }
+  .meal { background: #fff; border: 1.5px solid var(--line); border-radius: 22px; padding: 12px 12px 10px; position: relative; }
+  .meal.sel { border-color: var(--ink); }
+  .meal .day { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .plate { width: 108px; height: 108px; margin: 6px auto 8px; border-radius: 50%; background: radial-gradient(circle, #fff 55%, #efeae0 56%, #f7f3ec 70%); box-shadow: 0 6px 16px rgba(0,0,0,.08) inset, 0 4px 10px rgba(0,0,0,.05); display: grid; place-items: center; }
+  .plate img { width: 66px; height: 66px; object-fit: contain; mix-blend-mode: multiply; }
+  .ings { display: flex; justify-content: center; gap: 4px; margin-bottom: 8px; }
+  .ings img { width: 28px; height: 28px; border-radius: 50%; background: var(--tile); object-fit: contain; padding: 3px; mix-blend-mode: multiply; }
+  .meal .n { font-family: "Instrument Serif", Georgia, serif; font-size: 19px; line-height: 1.05; text-transform: lowercase; min-height: 40px; }
+  .meal .m { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .meal .tick { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+  .meal:not(.sel) .tick { background: #fff; border: 1.5px solid var(--line); color: transparent; }
+  .meal:not(.sel) { opacity: .55; }
+  .meal .sw { position: absolute; top: 10px; left: 10px; font-size: 11px; font-weight: 800; background: var(--tile); border-radius: 99px; padding: 3px 8px; }
+  /* products table */
+  .ptable { margin-left: 42px; background: #fff; border: 1.5px solid var(--line); border-radius: 22px; padding: 6px 16px; }
+  .prow { display: grid; grid-template-columns: 46px 1fr 120px 104px 92px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .prow:last-child { border-bottom: 0; }
+  .prow.h { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; padding: 8px 0 6px; }
+  .prow img { width: 46px; height: 40px; object-fit: contain; background: var(--tile); border-radius: 10px; mix-blend-mode: multiply; }
+  .prow .nm { font-weight: 700; text-transform: lowercase; line-height: 1.2; }
+  .prow .for { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .prow .amt b { display: block; } .prow .amt span { font-size: 11px; color: var(--muted); }
+  .step { display: inline-flex; align-items: center; background: var(--tile); border-radius: 99px; font-weight: 800; }
+  .step i { font-style: normal; width: 26px; height: 26px; display: grid; place-items: center; }
+  .prow .lt { text-align: right; font-weight: 800; }
+  .more { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 8px 0 4px; }
+  /* receipt */
+  .rwrap { margin-left: 42px; display: flex; gap: 16px; align-items: flex-start; }
+  .receipt { width: 380px; background: #fffdf8; padding: 20px 22px 26px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; line-height: 1.55; position: relative;
+    box-shadow: 0 10px 30px rgba(80,50,20,.12); border-radius: 4px;
+    -webkit-mask: radial-gradient(circle 6px at 50% 100%, transparent 98%, #000) 0 0/16px 100% repeat-x, linear-gradient(#000,#000); }
+  .receipt .c { text-align: center; } .receipt .hr { border-top: 1px dashed #b9ad98; margin: 8px 0; }
+  .receipt .l { display: flex; justify-content: space-between; gap: 10px; } .receipt .l span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .receipt .tot { font-size: 15px; font-weight: 600; }
+  .receipt .logo { width: 46px; height: 46px; border-radius: 12px; display: block; margin: 0 auto 6px; filter: grayscale(.2); }
+  .paybox { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .card { background: #fff; border: 1.5px solid var(--line); border-radius: 22px; padding: 16px; }
+  .pay { background: var(--ink); color: #fff; border-radius: 99px; padding: 15px 20px; font-weight: 800; font-size: 16px; text-align: center; }
+  .ghost { border: 1.5px solid var(--ink); border-radius: 99px; padding: 12px 18px; font-weight: 800; font-size: 14px; text-align: center; }
+  .prog li { list-style: none; font-size: 12.5px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+  .prog { margin: 8px 0 0; padding: 0; }
+  .redirect { background: var(--ok); color: var(--okc); border-radius: 16px; padding: 12px 14px; font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+  .ring { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #c9dab0; border-top-color: var(--okc); display: grid; place-items: center; font-size: 13px; }
+  /* right panel */
+  .panel { border-left: 1px solid var(--line); padding: 22px 22px; display: flex; flex-direction: column; gap: 12px; background: #fff; }
+  .ph { display: flex; justify-content: space-between; align-items: flex-start; }
+  .ph h3 { font-size: 30px; margin: 0; }
+  .ph .big { font-size: 32px; font-weight: 800; letter-spacing: -.03em; line-height: 1; text-align: right; }
+  .ph .of { font-size: 12px; color: var(--muted); text-align: right; margin-top: 4px; }
+  .bar { height: 8px; background: var(--tile); border-radius: 99px; overflow: hidden; } .bar i { display: block; height: 100%; background: #7E9A52; border-radius: 99px; }
+  .row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .row b { color: var(--okc); }
+  .checks { display: flex; gap: 5px; flex-wrap: wrap; }
+  .chk { font-size: 11px; font-weight: 800; padding: 5px 9px; border-radius: 99px; background: var(--ok); color: var(--okc); }
+  .bag { position: relative; height: 200px; margin: 6px 10px 0; }
+  .bag .h { position: absolute; left: 33%; right: 33%; top: 0; height: 62px; border: 13px solid #ece7dc; border-bottom: 0; border-radius: 60px 60px 0 0; }
+  .bag .bd { position: absolute; inset: 36px 0 0; background: #f2eee5; clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%); overflow: hidden; }
+  .bag .bd img { position: absolute; width: 46%; filter: saturate(1.15); opacity: .95; mix-blend-mode: multiply; object-fit: contain; }
+  .bag .bd img:nth-child(1) { left: 2%; bottom: 0; } .bag .bd img:nth-child(2) { left: 30%; top: 2%; width: 40%; } .bag .bd img:nth-child(3) { right: 0; bottom: 4%; } .bag .bd img:nth-child(4) { left: 38%; bottom: -10%; width: 34%; }
+  .bag .empty { position: absolute; inset: 36px 0 0; display: grid; place-items: center; text-align: center; color: var(--muted); font-size: 13px; padding: 0 40px; }
+  .minis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .mini { background: var(--tile); border-radius: 14px; padding: 8px 7px 7px; position: relative; }
+  .mini img { width: 100%; height: 44px; object-fit: contain; mix-blend-mode: multiply; }
+  .mini .n { font-size: 10px; font-weight: 700; text-transform: lowercase; height: 24px; overflow: hidden; line-height: 1.2; margin-top: 3px; }
+  .mini .p { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; } .mini .p span { color: var(--muted); font-weight: 600; }
+  .mini .x { position: absolute; top: 4px; right: 7px; font-size: 13px; color: #666; }
+  .cta { background: var(--ink); color: #fff; border-radius: 99px; padding: 14px; text-align: center; font-weight: 800; font-size: 15px; }
+  .steps { display: flex; gap: 6px; } .steps div { flex: 1; text-align: center; font-size: 10.5px; font-weight: 800; color: var(--muted); }
+  .steps div i { display: block; height: 5px; border-radius: 9px; background: var(--line); margin-bottom: 5px; } .steps div.on { color: var(--ink); } .steps div.on i { background: var(--ink); }
+  /* tracker modal */
+  .veil { position: absolute; inset: 0; background: rgba(40,28,14,.32); backdrop-filter: blur(5px); display: grid; place-items: center; z-index: 9; }
+  .modal { width: 1080px; height: 740px; background: #fff; border-radius: 32px; padding: 26px 28px; display: grid; grid-template-columns: 1fr 380px; grid-template-rows: auto auto 1fr; gap: 16px 22px; box-shadow: 0 40px 100px rgba(0,0,0,.25); }
+  .mh { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+  .mh h2 { font-size: 40px; margin: 0; flex: 1; }
+  .seg { display: inline-flex; background: var(--tile); border-radius: 99px; padding: 4px; } .seg b { padding: 7px 16px; border-radius: 99px; font-size: 13px; } .seg b.on { background: var(--ink); color: #fff; }
+  .xbtn { width: 40px; height: 40px; border-radius: 50%; background: var(--tile); display: grid; place-items: center; font-size: 22px; }
+  .stats { grid-column: 1 / -1; display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 1.6fr; gap: 10px; }
+  .stat { background: var(--tile); border-radius: 18px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 22px; letter-spacing: -.03em; } .stat span { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  .chart { background: var(--tile); border-radius: 18px; padding: 10px 14px 6px; display: flex; align-items: flex-end; gap: 8px; height: 76px; position: relative; }
+  .chart i { flex: 1; border-radius: 6px 6px 3px 3px; background: #7E9A52; position: relative; } .chart i.ev { background: #D94C3D; }
+  .chart .bl { position: absolute; left: 10px; right: 10px; border-top: 2px dashed var(--ink); opacity: .5; }
+  .orders { display: flex; flex-direction: column; min-height: 0; }
+  .filt { display: flex; gap: 6px; margin-bottom: 10px; } .filt b { font-size: 12.5px; padding: 6px 12px; border-radius: 99px; border: 1.5px solid var(--line); } .filt b.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .stack .oc { border-radius: 22px; padding: 18px 18px 28px; margin-bottom: -12px; position: relative; }
+  .stack .oc:last-child { margin-bottom: 0; padding-bottom: 14px; }
+  .oc .t { display: flex; justify-content: space-between; align-items: baseline; } .oc .t b { font-size: 21px; letter-spacing: -.02em; } .oc .t span { font-size: 12.5px; font-weight: 800; }
+  .oc .pills { display: flex; gap: 6px; margin-top: 7px; align-items: center; } .oc .pills em { font-style: normal; font-size: 11.5px; font-weight: 700; border: 1.5px solid rgba(29,26,22,.55); border-radius: 99px; padding: 3px 9px; }
+  .oc .go { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 14px; }
+  .oc.sel { outline: 3px solid var(--ink); z-index: 2; }
+  .detail { background: var(--tile); border-radius: 24px; padding: 16px 18px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .detail h4 { margin: 0; font-size: 26px; } .detail .sub { font-size: 12.5px; color: var(--muted); font-weight: 600; margin: 2px 0 10px; }
+  .gl { display: grid; grid-template-columns: 30px 1fr auto auto; gap: 8px; align-items: center; font-size: 12.5px; padding: 6px 0; border-bottom: 1px solid #e6decd; }
+  .gl img { width: 30px; height: 30px; object-fit: contain; background: #fff; border-radius: 8px; } .gl .q { color: var(--muted); font-weight: 600; } .gl b { text-align: right; min-width: 64px; }
+  .gl .nm { text-transform: lowercase; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dsum { margin-top: auto; padding-top: 10px; display: flex; justify-content: space-between; font-weight: 800; font-size: 16px; }
+</style>
+</head>
+<body>
+<div class="win" id="win"></div>
+<script>
+const S = +(new URLSearchParams(location.search).get("s") || 1);
+const ft = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " Ft";
+const LOGO = "../../frontend/assets/logo.jpg";
+let C = [];
+const P = (re) => C.find((p) => re.test(p.name) && p.available) || {};
+const img = (re) => P(re).image || "";
+const short = (n) => (n || "").split(",")[0];
+const size = (p) => p.unit_info || (p.name || "").split(",").slice(1).join(",").trim();
+
+function sidebar(active) {
+  const h = [["Weekly meal prep", "30 Nov", "#7E9A52"], ["Birthday party · 8", "22 Nov", "#D94C3D"], ["Weekly meal prep", "16 Nov", "#7E9A52"], ["Cheap student week", "9 Nov", "#E3A857"], ["Weekly meal prep", "2 Nov", "#7E9A52"]];
+  return `<aside class="side">
+    <div class="brand"><img src="${LOGO}"><b>DoorBell</b></div>
+    <div class="new">+ new order</div>
+    <div class="lbl">this week</div>
+    <div class="hist ${active ? "on" : ""}"><i style="background:#1d1a16"></i>${active || "new chat"}<span>now</span></div>
+    <div class="lbl">past orders</div>
+    ${h.map(([t, d, c]) => `<div class="hist"><i style="background:${c}"></i>${t}<span>${d}</span></div>`).join("")}
+    <div class="sp"></div>
+    <div class="tracker"><div class="k">groceries this month</div><div class="v">61 899 Ft</div>
+      <div class="spark">${[62, 70, 56, 88, 64, 72].map((h, i) => `<i class="${i === 3 ? "ev" : ""}" style="height:${h}%"></i>`).join("")}</div>
+      <div class="tbtn">open expenses tracker →</div></div>
+    <div class="me"><div class="av">A</div>Anna · Lehel utca 1</div>
+  </aside>`;
+}
+const ai = (t) => `<div class="msg ai"><img class="bot" src="${LOGO}"><div class="b">${t}</div></div>`;
+const me = (t) => `<div class="msg me2"><div class="b">${t}</div></div>`;
+const sugg = (arr, dark = 0) => `<div class="sugg">${arr.map((s, i) => `<span class="s ${i < dark ? "dark" : ""}">${s}</span>`).join("")}</div>`;
+const composer = (ph) => `<div class="composer"><div class="cbox"><span>${ph}</span><div class="mic">🎙</div><div class="send">↑</div></div>
+  <div class="hint">DoorBell picks real Wolt Market products · you always check the basket · you pay in Wolt, we never touch your money</div></div>`;
+const topBar = (title, extra = "") => `<div class="top"><h1 class="serif">${title}</h1>${extra}<span class="chipbtn">📊 expenses</span><span class="chipbtn">📍 Home · 1134</span></div>`;
+const stepsBar = (n) => `<div class="steps">${["chat", "meals", "products", "receipt", "pay"].map((s, i) => `<div class="${i < n ? "on" : ""}"><i></i>${s}</div>`).join("")}</div>`;
+
+const MEALS = [
+  ["mon", "chicken paprikash with rice", 780, 40, /csirke alsócomb/i, [/hosszúszemű rizs/i, /Lilahagyma, 500/i, /tejföl 20%, 330/i]],
+  ["tue", "spaghetti bolognese", 690, 30, /Gyermelyi spagetti/i, [/darált sertéshús, 500/i, /^Paradicsom, 300/i, /^Fokhagyma/i]],
+  ["wed", "chicken breast, roast potatoes & carrots", 820, 35, /csirkemell filé \(vákuum/i, [/Parázs burgonya/i, /^Sárgarépa, 500/i]],
+  ["thu", "tomato & garlic fusilli", 420, 20, /Fusilli/i, [/^Paradicsom, 300/i, /^Fokhagyma/i]],
+  ["fri", "salmon, rice & cucumber salad", 1450, 20, /norvég lazacfilé, 160/i, [/hosszúszemű rizs/i, /Kígyóuborka/i]],
+  ["sat", "mushroom omelette with toast", 520, 15, /Farm Prémium GMO mentes farm tojás M, 10/i, [/Csiperke gomba fehér, 500/i, /^Ceres toastkenyér, 500/i]],
+  ["sun", "pork & potato stew (pörkölt)", 760, 60, /kockára vágott sertéscomb/i, [/Parázs burgonya/i, /Lilahagyma, 500/i, /Hegyes erős paprika/i]],
+];
+const ITEMS = [ // [regex, qty, need, for]
+  [/csirke alsócomb/i, 2, "need 800 g", "paprikash"], [/csirkemell filé \(vákuum/i, 1, "need 400 g", "roast chicken"],
+  [/darált sertéshús, 500/i, 1, "need 500 g", "bolognese"], [/kockára vágott sertéscomb/i, 1, "need 500 g", "pörkölt"],
+  [/norvég lazacfilé, 160/i, 2, "need 320 g", "salmon"], [/hosszúszemű rizs/i, 1, "need 360 g", "paprikash, salmon"],
+  [/Gyermelyi spagetti/i, 1, "need 250 g", "bolognese"], [/Fusilli/i, 1, "need 250 g", "fusilli"],
+  [/^Paradicsom, 300/i, 3, "need 700 g", "bolognese, fusilli"], [/Parázs burgonya/i, 2, "need 1 kg", "roast, pörkölt"],
+  [/^Sárgarépa, 500/i, 1, "need 300 g", "roast chicken"], [/Lilahagyma, 500/i, 1, "need 3 pcs", "3 meals"],
+  [/^Fokhagyma/i, 1, "need 6 cloves", "2 meals"], [/tejföl 20%, 330/i, 1, "need 240 g", "paprikash, salmon"],
+  [/Kígyóuborka/i, 1, "need 1 pc", "salmon"], [/Farm Prémium GMO mentes farm tojás M, 10/i, 1, "need 6 pcs", "omelette"],
+  [/Csiperke gomba fehér, 500/i, 1, "need 250 g", "omelette"], [/^Ceres toastkenyér, 500/i, 1, "need 4 slices", "omelette"],
+  [/Hegyes erős paprika/i, 1, "need 1 pc", "pörkölt"],
+];
+function basket() {
+  return ITEMS.map(([re, q, need, f]) => { const p = P(re); return { p, q, need, f, lt: Math.round((p.price_ft || 0) * q) }; }).filter((x) => x.p.name);
+}
+function panel(state) {
+  const b = basket(), tot = b.reduce((s, x) => s + x.lt, 0);
+  if (state === "empty") return `<aside class="panel"><div class="ph"><h3 class="serif">basket (0)</h3><div><div class="big">0 Ft</div><div class="of">budget not set</div></div></div>
+    <div class="bar"><i style="width:0"></i></div>${stepsBar(0)}
+    <div class="bag"><div class="h"></div><div class="bd"></div><div class="empty">your bag is empty.<br>tell DoorBell what you need and it fills up here.</div></div>
+    <div class="card" style="margin-top:auto;background:var(--tile);border:0"><b style="font-size:14px">how it works</b>
+      <div style="font-size:12.5px;color:#5d564c;line-height:1.6;margin-top:6px">1 · chat: what, for whom, budget<br>2 · pick meals<br>3 · check products & grams<br>4 · receipt → pay in Wolt</div></div></aside>`;
+  if (state === "meals") return `<aside class="panel"><div class="ph"><h3 class="serif">your week</h3><div><div class="big">≈ 10 880 Ft</div><div class="of">ingredients for 7 meals</div></div></div>
+    <div class="bar"><i style="width:44%"></i></div><div class="row"><span>budget 25 000 Ft</span><b>room to spare</b></div>${stepsBar(2)}
+    <div class="card" style="padding:12px 14px">${MEALS.map(([d, n, pp]) => `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--line)"><span><b style="text-transform:uppercase;font-size:10.5px;color:var(--muted);margin-right:6px">${d}</b>${n}</span><b>${pp} Ft</b></div>`).join("")}</div>
+    <div class="cta" style="margin-top:auto">show products →</div></aside>`;
+  const pct = Math.round(tot / 25000 * 100);
+  return `<aside class="panel"><div class="ph"><h3 class="serif">basket (${b.length})</h3><div><div class="big">${ft(tot)}</div><div class="of">of 25 000 Ft</div></div></div>
+    <div class="bar"><i style="width:${pct}%"></i></div><div class="row"><span>Wolt Market Lehel</span><b>saved ${ft(25000 - tot)}</b></div>
+    <div class="checks"><span class="chk">✓ under budget</span><span class="chk">✓ no nuts</span><span class="chk">✓ min order 4 500 Ft</span></div>${stepsBar(state === "receipt" ? 5 : 3)}
+    <div class="bag" style="height:150px"><div class="h" style="height:50px"></div><div class="bd" style="inset:28px 0 0">${b.slice(0, 4).map((x) => `<img src="${x.p.image}">`).join("")}</div></div>
+    <div class="minis">${b.slice(0, 9).map((x) => `<div class="mini"><span class="x">×</span><img src="${x.p.image}"><div class="n">${short(x.p.name)}</div><div class="p">${ft(x.lt)}<span>${x.q}×</span></div></div>`).join("")}</div>
+    ${state === "receipt" ? "" : `<div class="cta" style="margin-top:auto">see receipt →</div>`}</aside>`;
+}
+
+const screens = {
+  1() {
+    return sidebar("") + `<section class="main">${topBar("new order")}
+      <div class="hello"><img src="${LOGO}">
+        <h2 class="serif">hi Anna, what are we ordering?</h2>
+        <p>Tell me who you're shopping for and your budget. I'll suggest meals, pick real Wolt Market products with today's prices and fill your Wolt cart. You just pay.</p>
+        <div class="starters">
+          <div class="st" style="background:var(--green)"><span class="e">🥗</span><b>Weekly meal prep for 2</b><span>7 dinners, 25 000 Ft, ready in Wolt</span></div>
+          <div class="st" style="background:var(--red)"><span class="e">🎉</span><b>Party for 8 this Saturday</b><span>snacks, a main dish & drinks for guests</span></div>
+          <div class="st" style="background:var(--orange)"><span class="e">💸</span><b>Cheap week under 15 000 Ft</b><span>student budget, still tasty</span></div>
+          <div class="st" style="background:var(--lilac)"><span class="e">💪</span><b>High-protein week</b><span>chicken, eggs, salmon · 30-min meals</span></div>
+          <div class="st" style="background:var(--tile)"><span class="e">🥛</span><b>Restock the basics</b><span>milk, eggs, bread, rice, onions…</span></div>
+          <div class="st" style="background:#fff;border:1.5px solid var(--line)"><span class="e">🔁</span><b>Repeat last week's order</b><span>19 products · 19 614 Ft · fresh prices</span></div>
+        </div></div>
+      ${composer("Or just type: “dinners for 2 people, no nuts, about 25 000 Ft”")}</section>` + panel("empty");
+  },
+  2() {
+    return sidebar("Weekly meal prep") + `<section class="main">${topBar("weekly meal prep")}
+      <div class="chat">
+        ${me("🥗 Weekly meal prep for 2")}
+        ${ai("Lovely! What's your budget for the week? Most couples spend <b>20–25 000 Ft</b> on Wolt Market.")}
+        ${me("25 000 Ft")}
+        ${ai("Anything you don't eat, and how long can you cook on weekdays?")}
+        ${me("No nuts · up to 40 min")}
+        ${ai("Here are <b>7 dinners for 2</b> at about <b>10 880 Ft</b> in ingredients, well within 25 000 Ft. Untick any you don't want, or swap one:")}
+        <div class="meals">${MEALS.slice(0, 4).map(([d, n, pp, cm, main, ings], i) => `<div class="meal ${i === 3 ? "" : "sel"}"><span class="sw">↻ swap</span><span class="tick">✓</span>
+          <div class="plate"><img src="${img(main)}"></div><div class="ings">${ings.map((r) => `<img src="${img(r)}">`).join("")}</div>
+          <div class="day">${d}</div><div class="n">${n}</div><div class="m">2 servings · ${pp} Ft/portion · ${cm} min</div></div>`).join("")}</div>
+        <div style="margin-left:42px;font-size:12.5px;color:var(--muted);font-weight:700">+ 3 more: salmon & rice · mushroom omelette · pork pörkölt (scroll →)</div>
+        ${sugg(["Looks good, show products →", "Make it cheaper", "More vegetarian", "Add breakfasts", "Swap Thursday"], 1)}
+      </div>${composer("Ask for changes: “no fish on Friday”, “make it 3 people”…")}</section>` + panel("meals");
+  },
+  3() {
+    const b = basket();
+    return sidebar("Weekly meal prep") + `<section class="main">${topBar("weekly meal prep")}
+      <div class="chat">
+        ${me("Looks good, show products →")}
+        ${ai("Here's exactly what I'll put in your Wolt cart: <b>19 products, 18 835 Ft</b>. I bought whole packs, so a few things will be left over for next week.")}
+        <div class="ptable">
+          <div class="prow h"><span></span><span>product</span><span>amount</span><span>qty</span><span style="text-align:right">price</span></div>
+          ${b.slice(0, 8).map((x) => `<div class="prow"><img src="${x.p.image}"><div><div class="nm">${short(x.p.name)}</div><div class="for">for ${x.f}</div></div>
+            <div class="amt"><b>${x.q} × ${size(x.p)}</b><span>${x.need}</span></div>
+            <div><span class="step"><i>−</i>${x.q}<i>+</i></span></div><div class="lt">${ft(x.lt)}<div style="font-size:11px;color:var(--muted);font-weight:600">${ft(x.p.price_ft)} each</div></div></div>`).join("")}
+          <div class="more">+ 11 more products · show all</div>
+        </div>
+        ${sugg(["See receipt →", "Remove leftovers", "Cheaper brands", "Add drinks & snacks"], 1)}
+      </div>${composer("Change anything: “2 cucumbers”, “no mushrooms”, “add milk”…")}</section>` + panel("basket");
+  },
+  4() {
+    const b = basket(), tot = b.reduce((s, x) => s + x.lt, 0);
+    return sidebar("Weekly meal prep") + `<section class="main">${topBar("weekly meal prep")}
+      <div class="chat">
+        ${me("See receipt →")}
+        ${ai("Here's your receipt. When you press <b>Pay in Wolt</b>, my bot fills your Wolt cart with exactly these products and sends you to Wolt to pay.")}
+        <div class="rwrap">
+          <div class="receipt"><img class="logo" src="${LOGO}"><div class="c"><b>DOORBELL</b><br>Wolt Market Lehel · Budapest<br>5 Dec 2026 · 16:20<br>weekly meal prep · 2 people</div><div class="hr"></div>
+            ${b.slice(0, 12).map((x) => `<div class="l"><span>${x.q}× ${short(x.p.name).slice(0, 28).toLowerCase()}</span><span>${ft(x.lt)}</span></div>`).join("")}
+            <div class="l"><span>… 7 more items</span><span>${ft(tot - b.slice(0, 12).reduce((s, x) => s + x.lt, 0))}</span></div>
+            <div class="hr"></div><div class="l"><span>products (${b.length})</span><span>${ft(tot)}</span></div><div class="l"><span>delivery fee</span><span>shown in Wolt</span></div>
+            <div class="hr"></div><div class="l tot"><span>TOTAL</span><span>${ft(tot)}</span></div><div class="l"><span>budget</span><span>25 000 Ft</span></div><div class="l"><span>saved</span><span>${ft(25000 - tot)}</span></div>
+            <div class="hr"></div><div class="c">deliver to: Lehel utca 1, 3rd floor/12<br>✓ no nuts · ✓ min order 4 500 Ft</div></div>
+          <div class="paybox">
+            <div class="pay">pay in Wolt · ${ft(tot)} →</div>
+            <div class="ghost">edit basket</div>
+            <div class="card"><b style="font-size:14px">🤖 filling your Wolt cart…</b>
+              <ul class="prog"><li>Opening Wolt Market Lehel ✓</li>${b.slice(0, 4).map((x) => `<li>Adding ${x.q}× ${short(x.p.name)} ✓</li>`).join("")}<li>… 19 / 19 products added ✓</li><li>Checking the cart total: ${ft(tot)} ✓</li></ul></div>
+            <div class="redirect"><span class="ring">3</span><span>Redirecting you to Wolt to pay…<br><span style="font-weight:600;font-size:12px">or <u>open Wolt now</u></span></span></div>
+            <div style="font-size:12px;color:var(--muted);text-align:center">🔒 You pay in Wolt. DoorBell never touches your money.</div>
+          </div></div>
+      </div>${composer("Anything else before paying?")}</section>` + panel("receipt");
+  },
+  5() {
+    const b = basket();
+    return screens[1]().replace('<aside class="panel">', '<aside class="panel">') + `<div class="veil"><div class="modal">
+      <div class="mh"><h2 class="serif">grocery expenses</h2><span class="seg"><b>weekly</b><b class="on">monthly</b></span><span class="chipbtn">November 2026 ▾</span><span class="xbtn">×</span></div>
+      <div class="stats"><div class="stat"><b>82 210 Ft</b><span>spent in November · budget 100 000 Ft</span></div><div class="stat"><b>5</b><span>orders</span></div>
+        <div class="stat"><b>2 222 Ft</b><span>per dinner</span></div><div class="stat"><b>38 470 Ft</b><span>saved vs budget</span></div>
+        <div class="chart"><div class="bl" style="bottom:66px"></div>${[56, 62, 60, 92, 52, 70].map((h, i) => `<i class="${i === 3 ? "ev" : ""}" style="height:${h}%"></i>`).join("")}</div></div>
+      <div class="orders"><div class="filt"><b class="on">all</b><b>🥗 meal prep</b><b>🎉 events</b><b>🛒 basics</b></div>
+        <div class="stack">
+          <div class="oc" style="background:var(--green)"><div class="t"><b>Weekly meal prep</b><span>24–30 Nov</span></div><div class="pills"><em>meal prep</em><em>18 products</em><em>15 145 Ft</em><span class="go">→</span></div></div>
+          <div class="oc sel" style="background:var(--red)"><div class="t"><b>Birthday party · 8 guests</b><span>Sat 22 Nov</span></div><div class="pills"><em>event</em><em>21 products</em><em>24 310 Ft</em><span class="go">→</span></div></div>
+          <div class="oc" style="background:var(--green)"><div class="t"><b>Weekly meal prep</b><span>17–23 Nov</span></div><div class="pills"><em>meal prep</em><em>16 products</em><em>14 312 Ft</em><span class="go">→</span></div></div>
+          <div class="oc" style="background:var(--orange)"><div class="t"><b>Cheap student week</b><span>10–16 Nov</span></div><div class="pills"><em>meal prep</em><em>15 products</em><em>11 400 Ft</em><span class="go">→</span></div></div>
+          <div class="oc" style="background:var(--lilac)"><div class="t"><b>Restock basics</b><span>3 Nov</span></div><div class="pills"><em>basics</em><em>9 products</em><em>7 043 Ft</em><span class="go">→</span></div></div>
+        </div></div>
+      <div class="detail"><h4 class="serif">birthday party · 8 guests</h4><div class="sub">Sat 22 Nov · gulyás, paprikash, salads, pogácsa · 21 products</div>
+        ${[[/kockára vágott sertéscomb/i, 3], [/csirke alsócomb/i, 3], [/Parázs burgonya/i, 4], [/Lilahagyma, 500/i, 2], [/tejföl 20%, 330/i, 2], [/Kígyóuborka/i, 3], [/^Paradicsom, 300/i, 4]]
+          .map(([r, q]) => { const p = P(r); return `<div class="gl"><img src="${p.image}"><span class="nm">${short(p.name)}</span><span class="q">${q} × ${size(p)}</span><b>${ft(p.price_ft * q)}</b></div>`; }).join("")}
+        <div style="font-size:12px;color:var(--muted);font-weight:700;padding-top:6px">+ 14 more · download list (CSV)</div>
+        <div class="dsum"><span>total</span><span>24 310 Ft</span></div>
+        <div style="display:flex;gap:8px;margin-top:10px"><div class="ghost" style="flex:1;padding:10px">repeat this order</div><div class="pay" style="flex:1;padding:11px;font-size:14px">plan another party</div></div>
+      </div>
+    </div></div>`;
+  },
+};
+
+fetch("../../data/wolt_market_catalog.json").then((r) => r.json()).then((d) => {
+  C = d.products;
+  document.getElementById("win").innerHTML = screens[S]();
+  document.body.dataset.ready = "1";
+});
+</script>
+</body>
+</html>
