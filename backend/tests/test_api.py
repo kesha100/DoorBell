@@ -301,6 +301,7 @@ def test_bot_command_repeats_ids_per_qty():
     from backend.app import bot_runner
     cmd = bot_runner._bot_command(["a", "a", "b"])
     assert cmd[cmd.index("--ids") + 1] == "a,a,b" and cmd[2].endswith("wolt_cart.py")
+    assert "--empty-first" in cmd           # the cart is exactly this order, not leftovers from earlier runs
 
 
 def test_bot_groups_quantities():

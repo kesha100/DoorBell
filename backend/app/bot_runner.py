@@ -40,8 +40,11 @@ def _short(name: str) -> str:
 
 
 def _bot_command(ids: list[str]) -> list[str]:
+    # --empty-first: start from an empty cart (the bot's own browser profile), so the cart is exactly this order
+    # and not this order on top of whatever an earlier or failed run left there
     return [sys.executable, "-u", str(config.BOT_DIR / "wolt_cart.py"),
-            "--venue", config.VENUE, "--ids", ",".join(ids), "--keep-open", str(config.BOT_KEEP_OPEN_S)]
+            "--venue", config.VENUE, "--ids", ",".join(ids), "--keep-open", str(config.BOT_KEEP_OPEN_S),
+            "--empty-first"]
 
 
 def _finish(job: Job, ok: bool, error: str | None = None) -> None:
