@@ -20,7 +20,10 @@ PLAN_EFFORT = os.getenv("DOORBELL_PLAN_EFFORT", "medium")    # plan + budget mat
 BOT_MODE = os.getenv("DOORBELL_BOT", "real")
 BOT_KEEP_OPEN_S = int(os.getenv("DOORBELL_BOT_KEEP_OPEN", "120"))
 
-CORS_ORIGINS = [o.strip() for o in os.getenv("DOORBELL_CORS", "*").split(",") if o.strip()]
+# Only the frontend dev server may call the API from a browser. The API has no auth, so "*" would let any
+# website you visit start the cart bot or spend Claude credits. Phone on Wi-Fi: add http://<laptop-ip>:5500.
+CORS_ORIGINS = [o.strip() for o in os.getenv(
+    "DOORBELL_CORS", "http://localhost:5500,http://127.0.0.1:5500").split(",") if o.strip()]
 
 MIN_ORDER_FT = 4500
 VENUE = "wolt-market-lehel"

@@ -124,7 +124,19 @@ def test_missing_credentials_become_502_not_500(client, monkeypatch):
     r = client.post("/chat", json={"messages": [{"role": "user", "content": "hi"}]},
                     headers={"Origin": "http://localhost:5500"})
     assert r.status_code == 502 and "ANTHROPIC_API_KEY" in r.json()["detail"]
-    assert r.headers["access-control-allow-origin"] == "*"
+    assert r.headers["access-control-allow-origin"] == "http://localhost:5500"
+
+
+def test_cors_rejects_other_sites(client):
+    pre = {"Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"}
+    evil = client.options("/approve", headers={"Origin": "https://evil.example", **pre})
+    assert "access-control-allow-origin" not in evil.headers
+    # an HTML <form> on another site can POST text/plain without a preflight: FastAPI must not parse it
+    form = client.post("/approve", content='{"basket": {}}', headers={"Content-Type": "text/plain",
+                                                                         "Origin": "https://evil.example"})
+    assert form.status_code == 422
+    ok = client.options("/approve", headers={"Origin": "http://localhost:5500", **pre})
+    assert ok.headers["access-control-allow-origin"] == "http://localhost:5500"
 
 
 def test_approve_status_history_summary(client, cheap_ids):

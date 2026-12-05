@@ -29,13 +29,15 @@ DOORBELL_BOT=fake uvicorn backend.app.main:app   # simulate the cart bot (no bro
 pytest backend/tests                             # tests mock Claude, no API key needed
 ```
 
+uvicorn listens on 127.0.0.1 only by default. The API has no login, so add `--host 0.0.0.0` (needed for the phone demo) only on a network you trust: anyone on it could start the bot or read the profile.
+
 Then open the front end in live mode: `http://localhost:5500/frontend/?mock=0`.
 The endpoints follow the contract at the top of `frontend/api.js`. Claude (`claude-opus-5-5`) runs the preference chat and picks the meals and the exact Wolt products. Prices, budget, minimum-order and allergen checks are computed in code from `data/wolt_market_catalog.json`.
 The plan returned by `/plan` carries an extra `shopping` field (product ids and pack counts); send the plan back unchanged and `/basket` prices it without another Claude call.
 `/approve` runs `bot/wolt_cart.py` as a subprocess (a visible browser opens), and `/status/{job_id}` follows its output.
 Profile and order history are stored in SQLite (`backend/doorbell.db`, gitignored).
 
-Settings (env or `.env`): `ANTHROPIC_API_KEY`, `DOORBELL_MODEL`, `DOORBELL_CHAT_EFFORT` (default `low`), `DOORBELL_PLAN_EFFORT` (default `medium`), `DOORBELL_BOT` (`real`/`fake`), `DOORBELL_BOT_KEEP_OPEN` (seconds), `DOORBELL_CORS` (comma-separated origins, default `*`), `DOORBELL_DB`.
+Settings (env or `.env`): `ANTHROPIC_API_KEY`, `DOORBELL_MODEL`, `DOORBELL_CHAT_EFFORT` (default `low`), `DOORBELL_PLAN_EFFORT` (default `medium`), `DOORBELL_BOT` (`real`/`fake`), `DOORBELL_BOT_KEEP_OPEN` (seconds), `DOORBELL_CORS` (comma-separated origins allowed to call the API from a browser; default `http://localhost:5500,http://127.0.0.1:5500`. For the phone demo add `http://<laptop-ip>:5500`. Don't use `*`: the API has no login, so any website could start the bot), `DOORBELL_DB`.
 
 ## Running the bot scripts
 
